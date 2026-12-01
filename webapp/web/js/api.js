@@ -39,5 +39,11 @@
   window.GV_API = cfg.USE_MOCK
     ? { request: window.GV_MOCK.request, connectWS: window.GV_MOCK.connectWS, sim: window.GV_MOCK.sim, idleFrame: window.GV_MOCK.idleFrame }
     : { request: realRequest, connectWS: realWS, idleFrame: cfg.DEV_TOOLS ? '/media/idle.svg' : '',
-        sim: kind => cfg.DEV_TOOLS ? fetch('/dev/sim/' + kind, { method: 'POST', credentials: 'same-origin' }).catch(() => {}) : Promise.resolve() };
+        sim: async kind => {   // trả về câu báo lỗi (nếu có) để web hiện cho người thử
+          if (!cfg.DEV_TOOLS) return;
+          try {
+            const r = await fetch('/dev/sim/' + kind, { method: 'POST', credentials: 'same-origin' });
+            if (!r.ok) { try { return (await r.json()).error.message; } catch (_) { return 'Không chạy được kịch bản này.'; } }
+          } catch (_) { return 'Không kết nối được máy chủ.'; }
+        } };
 })();

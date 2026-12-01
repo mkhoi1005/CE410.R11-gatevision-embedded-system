@@ -44,7 +44,7 @@ Ràng buộc:
 
 ## Stack
 
-Giao cho Claude đề xuất (người dùng chưa từng làm web). ĐỀ XUẤT - CẦN XÁC NHẬN: HTML + CSS + JavaScript thuần, thêm Alpine.js (một file chép vào thư mục), không có bước build, không Node, không CDN. Pi phục vụ thư mục `web/` như file tĩnh. Server dự kiến FastAPI + WebSocket (v2); báo cáo W3–4 ghi Flask [CHƯA CHỐT].
+Đã chốt (W2): HTML + CSS + JavaScript thuần, thêm Alpine.js (một file chép vào thư mục), không có bước build, không Node, không CDN. Pi phục vụ thư mục `web/` như file tĩnh. Server FastAPI + WebSocket (v2); báo cáo W3–4 ghi Flask, cần sửa báo cáo cho khớp.
 
 ## Brand Commitments
 

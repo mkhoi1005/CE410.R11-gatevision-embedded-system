@@ -21,6 +21,10 @@ from . import config, gpio
 _log = print
 _PULSE_RELEASE = 0
 
+# Người nghe đổi trạng thái (phần web dùng để đẩy "gate_status" và tự đóng cảnh báo C2_TIMEOUT).
+# Chỉ đọc trạng thái, không điều khiển; lỗi ở người nghe không ảnh hưởng thanh chắn.
+listeners: list = []
+
 
 class Barrier:
     def __init__(self, gate: str):
@@ -28,11 +32,29 @@ class Barrier:
         self.pin = config.PIN[gate]
         self.mode = config.BARRIER_MODE
         self.is_open = False
+        self.held = False                    # đang giữ mở vì C2 quá hạn
+        self.since = None                    # thời điểm đổi trạng thái gần nhất (time.time())
         self._lock = asyncio.Lock()          # mỗi cổng chỉ phục vụ một lượt tại một thời điểm
         self._c2 = asyncio.Event()
         self._loop = None
         self._late_task = None
         self._release_timer = None
+
+    # ------------------------------------------------------------ trạng thái cho web
+    @property
+    def state(self) -> str:
+        if self.is_open:
+            return "HELD_OPEN" if self.held else "OPEN"
+        return "CLOSED"
+
+    def _notify(self):
+        import time
+        self.since = time.time()
+        for fn in list(listeners):
+            try:
+                fn(self)
+            except Exception as e:
+                _log(f"[barrier:{self.gate}] lỗi ở người nghe trạng thái: {e}")
 
     # ------------------------------------------------------------ mức thấp
     def _drive(self, pulse_us: int):
@@ -56,6 +78,8 @@ class Barrier:
             # liên tục, ngừng xung là lò xo kéo thanh chắn lên.
             self._release_after(config.SERVO_TRAVEL_S)
         self.is_open = False
+        self.held = False
+        self._notify()
 
     def release_fail_open(self):
         """Ngừng xung. Ở kiểu fail_open đây chính là MỞ thanh chắn."""
@@ -69,6 +93,8 @@ class Barrier:
     # bao giờ thấy trạng thái "đã hạ" trong khi thanh chắn còn dựng lên.
     async def open(self):
         self.is_open = True
+        self.held = False
+        self._notify()
         _log(f"[barrier:{self.gate}] MỞ")
         if self.mode == "fail_open":
             self._drive(_PULSE_RELEASE)          # nhả ra, lò xo nâng thanh chắn
@@ -83,10 +109,17 @@ class Barrier:
             await asyncio.sleep(config.SERVO_TRAVEL_S)
             self._drive(_PULSE_RELEASE)
         self.is_open = False
+        self.held = False
+        self._notify()
         _log(f"[barrier:{self.gate}] HẠ")
 
     # ------------------------------------------------------------ cảm biến C2
     def bind_loop(self, loop):
+        # Khoá và cờ C2 gắn với một vòng lặp sự kiện; server khởi động lại trong cùng tiến trình
+        # (ví dụ mỗi bài pytest một TestClient) thì phải tạo mới, nếu không asyncio báo lỗi khác vòng lặp.
+        if self._loop is not None and self._loop is not loop:
+            self._lock = asyncio.Lock()
+            self._c2 = asyncio.Event()
         self._loop = loop
 
     def c2_passed(self):
@@ -117,6 +150,8 @@ class Barrier:
                 return "OK"
 
             _log(f"[barrier:{self.gate}] C2 không báo sau {config.C2_TIMEOUT_S:.0f}s -> GIỮ MỞ, báo người trực")
+            self.held = True
+            self._notify()
             if on_timeout:
                 try:
                     on_timeout(self.gate)

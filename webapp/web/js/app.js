@@ -1,6 +1,6 @@
 /* Logic giao diện (Alpine.js). Mỗi hàm có tên theo việc nó làm. */
 function app() {
-  const cfg = window.GV_CONFIG, api = window.GV_API;
+  const cfg = window.GV_CONFIG, api = window.GV_API, PL = window.GV_PLATE;
   const GATES = [{ id: 'IN', name: 'Cổng A', dir: 'VÀO' }, { id: 'OUT', name: 'Cổng B', dir: 'RA' }];
   const TITLES = { dashboard: 'Giám sát cổng', history: 'Lịch sử', lot: 'Xe đang trong bãi', devices: 'Thiết bị', stats: 'Thống kê', profile: 'Tài khoản', users: 'Người dùng' };
   const STATUS = {
@@ -8,7 +8,22 @@ function app() {
     DUPLICATE_IN: { label: 'Biển đã có trong bãi', cls: 'hold', icon: 'alert' },
     MISMATCH: { label: 'Không khớp xe nào trong bãi', cls: 'hold', icon: 'alert' },
     FUZZY: { label: 'Gần giống, cần xác nhận', cls: 'hold', icon: 'alert' },
-    UNREADABLE: { label: 'Không đọc được biển', cls: 'err', icon: 'x' }
+    UNREADABLE: { label: 'Không đọc được biển', cls: 'err', icon: 'x' },
+    MANUAL: { label: 'Mở chắn bằng tay', cls: 'man', icon: 'check' }
+  };
+  // lý do mở tay hay gặp; chọn "Thử thanh chắn" thì không ghi xe vào/ra bãi
+  const MO_REASONS = [
+    { k: 'expired', t: 'Lượt giữ đã hết hạn, đã kiểm tra bằng mắt', track: true },
+    { k: 'nocap', t: 'Camera không chụp được xe, đã kiểm tra bằng mắt', track: true },
+    { k: 'priority', t: 'Xe ưu tiên (cấp cứu, cứu hỏa, công an)', track: false },
+    { k: 'test', t: 'Thử thanh chắn, không có xe', track: false },
+    { k: 'other', t: 'Lý do khác', track: true }
+  ];
+  const BARRIER = {
+    CLOSED: { t: 'Đã hạ', c: 'ok' },
+    OPEN: { t: 'Đang mở, chờ xe qua', c: 'hold' },
+    HELD_OPEN: { t: 'Giữ mở: cảm biến chưa báo xe qua', c: 'err' },
+    UNKNOWN: { t: 'Không rõ (chưa nối được thanh chắn)', c: 'off' }
   };
   const norm = p => String(p || '').toUpperCase().replace(/[\s.\-]/g, '');
   const fmt = new Intl.DateTimeFormat('vi-VN', { timeZone: cfg.TZ, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -17,7 +32,9 @@ function app() {
     cfg, mock: cfg.USE_MOCK, devtools: !!(cfg.USE_MOCK || cfg.DEV_TOOLS), gates: GATES, titles: TITLES,
     booted: false, user: null, route: 'dashboard',
     loginForm: { username: '', password: '', error: '', busy: false },
-    events: [], alerts: [], devices: [], sessions: [], stats: null, users: [],
+    events: [], alerts: [], devices: [], sessions: [], stats: null, users: [], moReasons: MO_REASONS,
+    gateSt: { IN: { gate: 'IN', barrier: 'UNKNOWN' }, OUT: { gate: 'OUT', barrier: 'UNKNOWN' } },
+    mo: { open: false, gate: 'IN', reason: 'expired', other: '', plate: '', sessionId: '', track: true, busy: false, error: '' },
     exporting: false, wsState: 'connecting', ws: null, wsTry: 0, wsGen: 0, wsTimer: null, refreshT: null,
     nowMs: Date.now(), sound: false, audio: null, toast: null, toastT: null, camErr: {}, menu: false, deskSel: null,
     dlg: { open: false, ev: null, action: '', manual: '', sessionId: '', busy: false, error: '' },
@@ -34,14 +51,16 @@ function app() {
       window.addEventListener('hashchange', () => this.syncRoute());
       window.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
-        if (this.dlg.open) { if (!this.dlg.busy) this.dlg.open = false; }
+        if (this.mo.open) { if (!this.mo.busy) this.mo.open = false; }
+        else if (this.dlg.open) { if (!this.dlg.busy) this.dlg.open = false; }
         else if (this.detail) this.detail = null;
       });
       let opener = null;
       const track = (open) => { if (open) { opener = document.activeElement; } else if (opener && opener.focus) { const o = opener; opener = null; setTimeout(() => o.focus(), 0); } };
       this.$watch('dlg.open', v => { track(v); if (v) this.$nextTick(() => { const b = document.getElementById('dlg-confirm'); if (b) b.focus(); }); });
+      this.$watch('mo.open', v => { track(v); if (v) this.$nextTick(() => { const b = document.getElementById('mo-reason'); if (b) b.focus(); }); });
       this.$watch('detail', v => { track(!!v); if (v) this.$nextTick(() => { const b = document.querySelector('#dlg-detail-close'); if (b) b.focus(); }); });
-      window.addEventListener('keydown', e => { if (e.key === 'Escape') { this.dlg.open = false; this.detail = null; } });
+      window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!this.mo.busy) this.mo.open = false; this.dlg.open = false; this.detail = null; } });
       try { this.sound = localStorage.getItem('gv_sound') === '1'; } catch (_) {}
       try { this.user = await api.request('GET', '/users/me'); await this.afterLogin(); } catch (_) {}
       this.booted = true;
@@ -54,7 +73,7 @@ function app() {
       this.syncRoute();
     },
     async resync() {
-      await Promise.all([this.loadEvents(), this.loadAlerts(), this.loadDevices(), this.loadSessions(), this.loadStats()]);
+      await Promise.all([this.loadEvents(), this.loadAlerts(), this.loadDevices(), this.loadSessions(), this.loadStats(), this.loadGates()]);
     },
     syncRoute() {
       let h = location.hash.slice(1);
@@ -106,6 +125,7 @@ function app() {
     async loadAlerts() { try { this.alerts = (await api.request('GET', '/alerts', { query: { status: 'OPEN' } })).items; } catch (_) {} },
     async loadDevices() { try { this.devices = (await api.request('GET', '/devices')).items; } catch (_) {} },
     async loadSessions() { try { this.sessions = (await api.request('GET', '/sessions', { query: { status: 'IN' } })).items; } catch (_) {} },
+    async loadGates() { try { (await api.request('GET', '/gates')).items.forEach(g => { this.gateSt[g.gate] = g; }); } catch (_) {} },
     async loadStats() { try { this.stats = await api.request('GET', '/stats'); } catch (_) {} },
     async loadUsers() { try { this.users = (await api.request('GET', '/users')).items; } catch (e) { this.say(e.message, 'err'); } },
     async loadHistory(reset) {
@@ -175,7 +195,12 @@ function app() {
       } else if (m.type === 'event_updated') {
         this.upsert(this.events, d, 'event_id');
         const h = this.hist.items.findIndex(x => x.event_id === d.event_id); if (h >= 0) this.hist.items.splice(h, 1, d);
-      } else if (m.type === 'alert') { this.upsert(this.alerts, d, 'id'); this.alerts = this.alerts.filter(a => a.status === 'OPEN'); }
+      } else if (m.type === 'alert') {
+        const fresh = d.status === 'OPEN' && !this.alerts.some(a => a.id === d.id);
+        this.upsert(this.alerts, d, 'id'); this.alerts = this.alerts.filter(a => a.status === 'OPEN');
+        if (fresh && d.type === 'C2_TIMEOUT') { this.beep(); this.say('Thanh chắn ' + this.gateName(this.alertGate(d)) + ' đang giữ mở, cần ra kiểm tra.', 'err'); }
+      }
+      else if (m.type === 'gate_status') { this.gateSt[d.gate] = d; }
       else if (m.type === 'device_status') { this.upsert(this.devices, d, 'device_id'); if (d.online) this.camErr[d.gate] = false; }
       clearTimeout(this.refreshT);
       this.refreshT = setTimeout(() => { this.loadSessions(); this.loadStats(); }, 400);
@@ -198,6 +223,14 @@ function app() {
       return '';
     },
     get offlineAlerts() { return this.alerts.filter(a => a.type === 'DEVICE_OFFLINE'); },
+    get c2Alerts() { return this.alerts.filter(a => a.type === 'C2_TIMEOUT'); },
+    alertGate(a) {
+      const e = this.events.find(x => x.event_id === a.event_id); if (e) return e.gate;
+      const d = this.devices.find(x => x.device_id === a.device_id); return d ? d.gate : 'IN';
+    },
+    barrier(gate) { const st = this.gateSt[gate] || { barrier: 'UNKNOWN' }; return BARRIER[st.barrier] || BARRIER.UNKNOWN; },
+    canManual(gate) { return this.wsState === 'up' && (this.gateSt[gate] || {}).barrier === 'CLOSED'; },
+    holdAt(gate) { return this.holds.find(e => e.gate === gate) || null; },
     get filteredLot() {
       const q = norm(this.lotQ);
       return this.sessions.filter(s => s.status === 'IN' && (!q || norm(s.plate).includes(q)));
@@ -212,26 +245,23 @@ function app() {
     // con dấu trên vé gửi xe: kết quả cuối cùng của lượt
     stamp(ev) {
       const r = ev.resolution;
+      if (r && r.action === 'MANUAL_OPEN') return { t: 'Mở tay', c: 'man' };
       if (r) return r.action === 'PASS' ? { t: 'Đã cho qua', c: 'ok' } : r.action === 'DENY' ? { t: 'Từ chối', c: 'err' } : { t: 'Hết hạn', c: 'off' };
       if (ev.decision === 'HOLD') return { t: 'Chờ duyệt', c: 'hold' };
       return { t: ev.gate === 'IN' ? 'Đã vào' : 'Đã ra', c: 'ok' };
     },
     sessNo(s) { return 'Phiên #' + String(s.id).padStart(4, '0'); },
-  ticketNo(ev) { return 'Vé #' + String(ev.event_id).padStart(4, '0'); },
+    ticketNo(ev) { return 'Vé #' + String(ev.event_id).padStart(4, '0'); },
     today() { return new Intl.DateTimeFormat('vi-VN', { timeZone: cfg.TZ, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date()); },
     resultText(ev) {
       const r = ev.resolution;
       if (!r) return ev.decision === 'OPEN' ? 'Đã mở cổng' : 'Đang giữ, chờ người trực';
       if (r.action === 'EXPIRED') return 'Hết hạn, cổng không mở';
+      if (r.action === 'MANUAL_OPEN') return 'Mở tay bởi ' + (r.operator_name || 'người trực') + ': ' + (r.reason || '');
       const who = r.operator_name || 'người trực';
       return r.action === 'PASS' ? 'Cho qua bởi ' + who : 'Từ chối bởi ' + who;
     },
-    plateLines(plate) {
-      if (!plate) return ['—', ''];
-      const m = String(plate).split('-'); let b = m.slice(1).join('');
-      if (/^\d{5}$/.test(b)) b = b.slice(0, 3) + '.' + b.slice(3);
-      return [m[0], b];
-    },
+    plateLines(plate) { return PL.lines(plate); },
     pct(c) { return c == null ? 0 : Math.round(c * 100); },
     holdLeft(ev) { return ev.hold_expires_at ? Math.max(0, Math.floor((Date.parse(ev.hold_expires_at) - this.nowMs) / 1000)) : 0; },
     holdText(ev) { const s = this.holdLeft(ev); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
@@ -282,6 +312,34 @@ function app() {
       d.busy = false;
     },
 
+    /* ---------- mở chắn bằng tay ---------- */
+    openManual(gate) {
+      this.mo = { open: true, gate, reason: this.holdAt(gate) ? 'other' : 'expired', other: '', plate: '', sessionId: '', track: true, busy: false, error: '' };
+    },
+    get moReason() { return MO_REASONS.find(r => r.k === this.mo.reason) || MO_REASONS[0]; },
+    get moTrack() { return this.moReason.track; },
+    get moSessionOptions() { return this.sessions.map(s => ({ v: String(s.id), l: s.plate + ' · vào lúc ' + this.timeShort(s.time_in) })); },
+    async confirmManual() {
+      const m = this.mo; if (m.busy) return;
+      m.error = '';
+      const reason = m.reason === 'other' ? m.other.trim() : this.moReason.t;
+      if (reason.length < 3) { m.error = 'Hãy ghi lý do mở chắn.'; return; }
+      if (this.moTrack && m.gate === 'IN' && m.plate.trim() && !PL.valid(m.plate)) { m.error = 'Biển số nhập tay chưa đúng định dạng.'; return; }
+      m.busy = true;
+      try {
+        const body = { reason, track_vehicle: this.moTrack, plate: this.moTrack && m.gate === 'IN' ? (m.plate.trim() || null) : null,
+          session_id: this.moTrack && m.gate === 'OUT' && m.sessionId ? +m.sessionId : null };
+        const r = await api.request('POST', '/gate/' + m.gate + '/manual-open', { body });
+        this.upsert(this.events, r.event, 'event_id');
+        m.open = false;
+        this.say('Đã mở chắn ' + this.gateName(m.gate) + '. Chắn tự hạ khi cảm biến báo xe đã qua.');
+      } catch (e) {
+        m.error = e.message + (e.status === 0 ? ' Lệnh chưa được gửi, hãy kiểm tra rồi bấm lại.' : '');
+        if (e.status === 409) this.loadGates();
+      }
+      m.busy = false;
+    },
+
     /* ---------- người dùng (admin) ---------- */
     async addUser() {
       const n = this.newUser; n.error = ''; n.busy = true;
@@ -321,6 +379,10 @@ function app() {
         });
       } catch (_) {}
     },
-    async sim(kind) { await api.sim(kind); if (kind === 'reset' && !cfg.USE_MOCK) location.reload(); }
+    async sim(kind) {
+      const err = await api.sim(kind);
+      if (err) this.say(err, 'err');
+      if (kind === 'reset' && !cfg.USE_MOCK) location.reload();
+    }
   };
 }

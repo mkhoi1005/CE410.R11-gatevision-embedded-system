@@ -7,6 +7,7 @@
 <title>GATE VISION · Giám sát cổng</title>
 <link rel="stylesheet" href="css/app.css">
 <script defer src="js/config.js"></script>
+<script defer src="js/plate.js"></script>
 <script defer src="js/mock.js"></script>
 <script defer src="js/api.js"></script>
 <script defer src="js/app.js"></script>
@@ -31,6 +32,7 @@
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M16 8l4 4-4 4M20 12H9"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-barrier" viewBox="0 0 24 24"><path d="M4 21V9M4 11l16-5M2 21h6"/><circle cx="4" cy="9" r="2"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
 </svg>
 
@@ -104,6 +106,18 @@
 
     <!-- ===== Giám sát: bàn xử lý + sổ trực + hai ô giám sát ===== -->
     <section x-show="route === 'dashboard'" aria-label="Giám sát cổng">
+      <div class="card c2alert" role="alert" x-show="c2Alerts.length">
+        <template x-for="a in c2Alerts" :key="a.id">
+          <div class="c2row">
+            <span class="sfx hot" aria-hidden="true">Kẹt chắn!</span>
+            <div class="c2txt">
+              <strong x-text="'Thanh chắn ' + gateName(alertGate(a)) + ' đang GIỮ MỞ'"></strong>
+              <span>Cảm biến chưa báo xe đã qua sau 20 giây nên chắn không hạ, tránh hạ trúng xe. Hãy ra kiểm tra làn. Chắn tự hạ khi cảm biến báo xe đã qua.</span>
+            </div>
+            <time class="num" x-text="'từ ' + timeShort(a.time)"></time>
+          </div>
+        </template>
+      </div>
       <div class="card alerts" role="status" x-show="offlineAlerts.length">
         <template x-for="a in offlineAlerts" :key="a.id">
           <div class="arow"><svg class="ic sm"><use href="#i-offline"/></svg><span x-text="a.message"></span><time class="num" x-text="'từ ' + timeShort(a.time)"></time></div>
@@ -188,6 +202,10 @@
                 </div></template>
                 <span x-show="!lastEvent(g.id)">Chưa có lượt xe nào ở cổng này.</span>
                 <span x-show="device(g.id)" x-text="device(g.id) ? 'Thiết bị: ' + stateText(device(g.id).state) + (device(g.id).online ? ' · sóng ' + device(g.id).rssi + ' dBm' : '') : ''"></span>
+                <div class="barrier-row">
+                  <span class="bar" :class="barrier(g.id).c"><svg class="ic sm"><use href="#i-barrier"/></svg><span x-text="'Thanh chắn: ' + barrier(g.id).t"></span></span>
+                  <button type="button" class="btn ghost sm" :disabled="!canManual(g.id)" @click="openManual(g.id)" :title="canManual(g.id) ? '' : 'Chỉ mở tay được khi chắn đã hạ và đang kết nối trực tiếp'">Mở chắn bằng tay</button>
+                </div>
               </div>
             </article>
           </template>
@@ -219,6 +237,13 @@
           <button class="btn ghost sm" @click="sim('cam_toggle')">Camera B ngắt/nối</button>
           <button class="btn ghost sm" @click="sim('ws_toggle')">Ngắt/nối kết nối trực tiếp</button>
         </div>
+        <h3 class="toolgrp">Thanh chắn và cảm biến C2</h3>
+        <div class="row">
+          <button class="btn ghost sm" @click="sim('c2_timeout_in')">Xe vào nhưng C2 không báo (chắn giữ mở sau 20 giây)</button>
+          <button class="btn ghost sm" @click="sim('c2_timeout_out')">Xe ra nhưng C2 không báo</button>
+          <button class="btn ghost sm" @click="sim('c2_in')">C2 cổng A báo xe đã qua</button>
+          <button class="btn ghost sm" @click="sim('c2_out')">C2 cổng B báo xe đã qua</button>
+        </div>
         <h3 class="toolgrp">Làm lại từ đầu</h3>
         <div class="row">
           <button class="btn ghost sm" @click="sim('reset')">Xóa lượt xe, nạp lại dữ liệu mẫu</button>
@@ -232,7 +257,7 @@
       <form class="filters" @submit.prevent="loadHistory(true)">
         <div class="field"><label for="f-plate">Biển số</label><input id="f-plate" x-model="hist.f.plate" placeholder="Ví dụ 59X1"></div>
         <div class="field"><label for="f-gate">Cổng</label><select id="f-gate" x-model="hist.f.gate"><option value="">Tất cả</option><option value="IN">Cổng A (vào)</option><option value="OUT">Cổng B (ra)</option></select></div>
-        <div class="field"><label for="f-status">Trạng thái</label><select id="f-status" x-model="hist.f.status"><option value="">Tất cả</option><option value="OK">Hợp lệ</option><option value="DUPLICATE_IN">Biển đã có trong bãi</option><option value="MISMATCH">Không khớp</option><option value="FUZZY">Gần giống</option><option value="UNREADABLE">Không đọc được</option></select></div>
+        <div class="field"><label for="f-status">Trạng thái</label><select id="f-status" x-model="hist.f.status"><option value="">Tất cả</option><option value="OK">Hợp lệ</option><option value="DUPLICATE_IN">Biển đã có trong bãi</option><option value="MISMATCH">Không khớp</option><option value="FUZZY">Gần giống</option><option value="UNREADABLE">Không đọc được</option><option value="MANUAL">Mở chắn bằng tay</option></select></div>
         <div class="field"><label for="f-from">Từ ngày</label><input id="f-from" type="date" x-model="hist.f.from"></div>
         <div class="field"><label for="f-to">Đến ngày</label><input id="f-to" type="date" x-model="hist.f.to"></div>
         <div class="fbtns"><button class="btn">Lọc</button><button type="button" class="btn ghost" @click="clearFilters()">Xóa lọc</button></div>
@@ -250,7 +275,7 @@
                 <td><span class="badge" :class="statusInfo(e).cls" x-text="statusInfo(e).label"></span></td>
                 <td class="muted" x-text="resultText(e)"></td>
                 <td class="num" x-text="e.confidence != null ? pct(e.confidence) + '%' : '—'"></td>
-                <td><img class="thumb" :src="e.image_url" alt="Ảnh lượt xe" loading="lazy"></td>
+                <td><img class="thumb" x-show="e.image_url" :src="e.image_url || ''" alt="Ảnh lượt xe" loading="lazy"><span class="thumb noimg" x-show="!e.image_url">Không ảnh</span></td>
               </tr>
             </template>
           </tbody>
@@ -291,7 +316,7 @@
               <span class="r">Đã gửi <b class="num" x-text="duration(s.time_in)"></b></span>
               <span class="r note" x-show="s.flagged">Biển chưa xác nhận, cần đối chiếu khi xe ra</span>
             </span>
-            <img class="thumb" :src="s.image_in_url" alt="Ảnh lúc vào" loading="lazy">
+            <img class="thumb" x-show="s.image_in_url" :src="s.image_in_url || ''" alt="Ảnh lúc vào" loading="lazy"><span class="thumb noimg" x-show="!s.image_in_url">Mở tay</span>
             <span class="stamp" :class="s.flagged ? 'hold' : 'ok'" x-text="s.flagged ? 'Chưa xác nhận' : 'Đang gửi'"></span>
           </li>
         </template>
@@ -313,6 +338,7 @@
             <div class="meter" role="img" :aria-label="'Sóng Wi-Fi ' + rssiLevel(d.rssi)"><i :style="'width:' + Math.max(8, Math.min(100, (d.rssi + 90) * 2.5)) + '%'"></i></div>
             <span class="hint" x-text="'Sóng Wi-Fi: ' + rssiLevel(d.rssi) + ' (' + d.rssi + ' dBm)'"></span>
           </div>
+          <span class="bar" :class="barrier(d.gate).c"><svg class="ic sm"><use href="#i-barrier"/></svg><span x-text="'Thanh chắn: ' + barrier(d.gate).t + (gateSt[d.gate] && gateSt[d.gate].mode ? ' · kiểu ' + (gateSt[d.gate].mode === 'fail_open' ? 'lò xo tự mở' : 'servo hai chiều') : '')"></span></span>
           <dl class="kv">
             <dt>Mã thiết bị</dt><dd class="mono" x-text="d.device_id"></dd>
             <dt>Địa chỉ IP</dt><dd class="mono" x-text="d.ip"></dd>
@@ -422,13 +448,39 @@
   </form>
 </div>
 
+<!-- ============ MỞ CHẮN BẰNG TAY ============ -->
+<div class="scrim" x-show="mo.open" @click.self="if (!mo.busy) mo.open = false">
+  <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="mo-title" @submit.prevent="confirmManual()" x-show="mo.open">
+    <h2 id="mo-title" x-text="'Mở chắn ' + gateName(mo.gate) + ' bằng tay?'"></h2>
+    <p class="muted" style="margin-bottom:16px">Chỉ dùng khi bạn đã kiểm tra bằng mắt. Thanh chắn mở rồi tự hạ khi cảm biến báo xe đã qua. Thao tác được ghi lại kèm tên bạn và lý do.</p>
+    <div class="err-text" x-show="holdAt(mo.gate)" x-text="'Cổng này đang có lượt chờ duyệt (' + (holdAt(mo.gate) ? ticketNo(holdAt(mo.gate)) : '') + '). Nếu đó chính là xe trước mặt, hãy dùng “Cho qua” ở bàn xử lý thay cho mở tay.'"></div>
+    <div class="field"><label for="mo-reason">Lý do</label>
+      <select id="mo-reason" x-model="mo.reason"><template x-for="r in moReasons" :key="r.k"><option :value="r.k" x-text="r.t"></option></template></select></div>
+    <div class="field" x-show="mo.reason === 'other'"><label for="mo-other">Ghi rõ lý do</label>
+      <input id="mo-other" x-model="mo.other" maxlength="200" autocomplete="off" placeholder="Ví dụ: xe giao hàng của ban quản lý"></div>
+    <div class="field" x-show="moTrack && mo.gate === 'IN'"><label for="mo-plate">Biển số (nhập tay, có thể để trống)</label>
+      <input id="mo-plate" x-model="mo.plate" autocomplete="off" placeholder="Ví dụ 59-P1 664.80">
+      <p class="hint">Xe sẽ được ghi vào bãi. Để trống thì ghi là chưa xác nhận biển, cần đối chiếu khi xe ra.</p></div>
+    <div class="field" x-show="moTrack && mo.gate === 'OUT'"><label for="mo-session">Xe nào trong bãi đang ra? (không bắt buộc)</label>
+      <select id="mo-session" x-model="mo.sessionId"><option value="">Không đóng phiên nào</option>
+        <template x-for="o in moSessionOptions" :key="o.v"><option :value="o.v" x-text="o.l"></option></template></select></div>
+    <p class="hint" x-show="!moTrack">Lý do này không ghi xe vào hay ra bãi, chỉ ghi lại một lượt mở chắn.</p>
+    <div class="err-text" role="alert" x-show="mo.error" x-text="mo.error" style="margin-top:16px"></div>
+    <div class="dlg-acts">
+      <button type="button" class="btn ghost" @click="mo.open = false" :disabled="mo.busy">Hủy</button>
+      <button id="mo-confirm" class="btn go" :disabled="mo.busy || wsState !== 'up' || !canManual(mo.gate)" x-text="mo.busy ? 'Đang gửi…' : 'Mở chắn'"></button>
+    </div>
+  </form>
+</div>
+
 <!-- ============ CHI TIẾT MỘT LƯỢT ============ -->
 <div class="scrim" x-show="detail" @click.self="detail = null">
-  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dt-title" style="width:min(720px,100%)" x-show="detail">
+  <div class="dialog has-stamp" role="dialog" aria-modal="true" aria-labelledby="dt-title" style="width:min(720px,100%)" x-show="detail">
     <h2 id="dt-title" x-text="detail && (ticketNo(detail) + ' · ' + gateName(detail.gate))"></h2>
     <span class="stamp big" :class="detail && stamp(detail).c" x-text="detail && stamp(detail).t"></span>
     <div class="detail-grid">
-      <img :src="detail && detail.image_url" alt="Ảnh chụp tại cổng">
+      <img x-show="detail && detail.image_url" :src="detail && detail.image_url || ''" alt="Ảnh chụp tại cổng">
+      <div class="noimg big" x-show="detail && !detail.image_url">Không có ảnh: lượt mở chắn bằng tay</div>
       <div style="display:grid;gap:12px;align-content:start">
         <div class="plate lg" :class="{none: !(detail && detail.plate)}"><span class="l1" x-text="detail && plateLines(detail.plate)[0]"></span><span class="l2" x-text="detail && plateLines(detail.plate)[1]"></span></div>
         <dl class="kv" style="grid-template-columns:112px 1fr">

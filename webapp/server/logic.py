@@ -1,5 +1,7 @@
 """Nghiệp vụ cổng: xử lý một lượt chụp, giữ/hết hạn, người trực xử lý (override).
-Nguyên tắc fail-safe: mọi trường hợp không chắc chắn đều là HOLD (cổng đóng); HOLD hết hạn thì thành EXPIRED, cổng KHÔNG tự mở."""
+Nguyên tắc (nhóm chốt 01/12/2026): lỗi NHẬN DẠNG thì giữ chắn hạ (HOLD), người trực kiểm tra rồi mới mở; HOLD hết hạn
+thì thành EXPIRED, cổng KHÔNG tự mở. Lỗi HẠ TẦNG (mất điện, mất mạng, chương trình dừng) thì chắn mở - phần đó do lớp biên
+`server/edge` lo, không nằm ở đây."""
 import asyncio
 import re
 from datetime import timedelta
@@ -18,6 +20,29 @@ CONFUSABLE = {"0": "O", "O": "0", "1": "I", "I": "1", "8": "B", "B": "8", "5": "
 
 def norm(p) -> str:
     return re.sub(r"[\s.\-]", "", str(p or "").upper())
+
+
+_PLATE_RE = (
+    re.compile(r"(\d{2})([A-Z][A-Z0-9])(\d{4,5})"),   # xe máy: 59-P1 664.80, 51-AB 1234
+    re.compile(r"(\d{2})([A-Z])(\d{4,5})"),           # ô tô một chữ: 51A 123.45
+)
+
+
+def fmt_plate(p):
+    """Đưa biển về đúng dạng module AI trả (plate_ocr.format_plate): dòng trên, dấu cách, dòng dưới.
+    Dạng cũ "59X1-12345" thành "59-X1 123.45". Không nhận ra khuôn thì giữ nguyên (viết hoa)."""
+    if not p:
+        return p
+    n = norm(p)
+    if n.startswith("UNKNOWN"):
+        return str(p).strip().upper()
+    for i, rx in enumerate(_PLATE_RE):
+        m = rx.fullmatch(n)
+        if m:
+            a, b, c = m.groups()
+            bot = c[:3] + "." + c[3:] if len(c) == 5 else c
+            return f"{a}-{b} {bot}" if i == 0 else f"{a}{b} {bot}"
+    return str(p).strip().upper()
 
 
 def valid_plate(p) -> bool:
@@ -129,7 +154,7 @@ def process_capture(gate: str, plate, conf, *, make_images, when=None, silent=Fa
     t = db.iso(when)
     dev = db.one("SELECT * FROM devices WHERE gate=?", (gate,))
     readable = bool(plate) and conf is not None and conf >= config.MIN_CONF
-    read = plate if readable else None
+    read = fmt_plate(plate) if readable else None
     status, decision, msg, sid, fuzzy = "OK", "OPEN", "", None, []
     with db.conn:
         eid = db.conn.execute("INSERT INTO events(time,gate,device_id,decision,status) VALUES (?,?,?,'OPEN','OK')", (t, gate, dev["device_id"])).lastrowid
@@ -203,7 +228,7 @@ def override(gate: str, event_id: int, action: str, manual_plate, session_id, us
         raise ApiError(409, "EXPIRED" if expired else "ALREADY_RESOLVED", "Lượt giữ đã hết hạn." if expired else "Lượt này đã được xử lý.")
     if action not in ("PASS", "DENY"):
         raise ApiError(422, "INVALID", "Hành động không hợp lệ.")
-    mp = (manual_plate or "").strip().upper() or None
+    mp = fmt_plate((manual_plate or "").strip()) or None
     plate_set = None
     with db.conn:
         if action == "PASS":
@@ -241,4 +266,48 @@ def override(gate: str, event_id: int, action: str, manual_plate, session_id, us
         set_state(r["device_id"], "GATE_OPEN", 4)
     else:
         set_state(r["device_id"], "IDLE")
+    return ev
+
+
+# ---------- mở chắn bằng tay ----------
+def manual_open(gate: str, reason: str, plate, session_id, track_vehicle: bool, user) -> dict:
+    """Người trực đã kiểm tra bằng mắt và mở chắn khi không có lượt HOLD để "Cho qua".
+    Ghi một Event MANUAL rồi mới mở chắn (qua server/gates.py). Lớp biên không chạy thì từ chối, KHÔNG ghi lượt."""
+    from . import gates
+    if gate not in ("IN", "OUT"):
+        raise ApiError(404, "NOT_FOUND", "Không có cổng này.")
+    reason = (reason or "").strip()
+    if not 3 <= len(reason) <= 200:
+        raise ApiError(422, "INVALID", "Hãy ghi lý do mở chắn (3-200 ký tự).")
+    st = gates.snapshot(gate)
+    if st["barrier"] == "UNKNOWN":
+        raise ApiError(503, "BARRIER_UNAVAILABLE", "Không điều khiển được thanh chắn (lớp biên chưa chạy). Chắn chưa mở.")
+    if st["barrier"] != "CLOSED":
+        raise ApiError(409, "BARRIER_NOT_CLOSED", "Thanh chắn đang mở, chưa cần mở thêm.")
+    mp = fmt_plate((plate or "").strip()) or None
+    dev = db.one("SELECT * FROM devices WHERE gate=?", (gate,))
+    t = db.iso(db.now_utc())
+    with db.conn:
+        eid = db.conn.execute("INSERT INTO events(time,gate,device_id,decision,status) VALUES (?,?,?,'OPEN','MANUAL')", (t, gate, dev["device_id"])).lastrowid
+        sid, ev_plate = None, None
+        if track_vehicle and gate == "IN":
+            if mp and not valid_plate(mp):
+                raise ApiError(422, "INVALID_PLATE", "Biển số nhập tay chưa đúng định dạng.")
+            if mp and in_lot(mp):
+                raise ApiError(409, "DUPLICATE_IN", "Biển này đã có trong bãi.")
+            ev_plate = mp
+            sid = _open_session(mp or f"UNKNOWN-{eid}", t, None, None, flagged=not mp)
+        elif track_vehicle and gate == "OUT" and session_id:
+            s = db.one("SELECT * FROM lot_sessions WHERE id=? AND status='IN'", (session_id,))
+            if not s:
+                raise ApiError(422, "INVALID_SESSION", "Phiên không còn trong bãi.")
+            _close_session(s["id"], t, None, None)
+            sid, ev_plate = s["id"], s["plate"]
+        res = {"action": "MANUAL_OPEN", "operator_id": user["id"], "operator_name": user["display_name"], "time": t,
+               "manual_plate": mp, "reason": reason}
+        db.conn.execute("UPDATE events SET plate=?, plate_norm=?, session_id=?, resolution=? WHERE event_id=?",
+                        (ev_plate, norm(ev_plate) if ev_plate else None, sid, db.dumps(res), eid))
+    ev = get_event(eid)
+    hub.emit({"type": "event_created", "data": ev})
+    gates.open_for(gate, eid, dev["device_id"])
     return ev

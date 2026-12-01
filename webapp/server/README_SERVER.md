@@ -1,7 +1,7 @@
 # Server GATE VISION (phần phục vụ web)
 
 Làm gì: phục vụ web tĩnh, API cho người trực (`web/API_CONTRACT_WEB.md`), WebSocket `/ws/events`, ảnh `/media/...`, dữ liệu SQLite.
-CHƯA làm: khóa chéo hai cổng (Q5), `audit_log` (Q9). Phần nhận ảnh từ ESP32 (v2 mục 6.1: capture, heartbeat, command), module AI đọc biển và lệnh mở thanh chắn đã làm ở nhánh `edge-pi4`, nằm trong `server/edge/` — xem `server/edge/README_EDGE.md`. Hàm `logic.process_capture(...)` là chỗ sau này endpoint ESP32 sẽ gọi.
+CHƯA làm: khóa chéo hai cổng (Q5), `audit_log` (Q9). Phần nhận ảnh từ ESP32 (v2 mục 6.1: capture, heartbeat, command), module AI đọc biển và lệnh mở thanh chắn làm ở nhánh `edge-pi4` (Khoa), đã ghép vào `web-interface` ngày 02/12/2026, nằm trong `server/edge/` — xem `server/edge/README_EDGE.md`. Lớp biên gọi `logic.process_capture(...)` cho mỗi lượt chụp.
 
 ## Cách nhanh nhất
 Windows: bấm đúp `chay_web.bat` (ở thư mục `gatevision`). Linux/Mac/Pi: `bash chay_web.sh`. Script tự cài thư viện ở lần đầu, bật chế độ thử, rồi mở trình duyệt (bản Windows).
@@ -25,6 +25,8 @@ Chạy trên Raspberry Pi để máy khác trong mạng LAN truy cập: thêm `-
 | `GV_DATA_DIR` | `server/data` | nơi lưu `gatevision.db` và `media/` |
 | `GV_HOLD_MAX_S` | 120 | giây giữ tối đa trước khi hết hạn (ĐỀ XUẤT, Q10) |
 | `GV_WEB_DIR` | `../web` | thư mục web |
+| `GV_EDGE_AUTOSTART` | `1` | bật lớp biên (thanh chắn, hàng đợi, model) lúc server khởi động. `0` thì web báo thanh chắn "Không rõ" và từ chối mở tay |
+| `GV_DEV_C2_DELAY_S` | 3 | chỉ chế độ thử: giả lập cảm biến C2 báo xe qua sau bấy nhiêu giây kể từ lúc chắn mở |
 
 ## Kiểm thử
 ```bash
@@ -66,3 +68,10 @@ python3 -m server.edge.tools.sim_node --help     # giả lập nút ESP32-CAM
 ```
 
 Chi tiết cấu hình, sơ đồ luồng một lượt xe và các chỗ hồ sơ W3-4 cần sửa: `server/edge/README_EDGE.md`.
+
+### Nối thanh chắn với web (`server/gates.py`, 02/12/2026)
+
+- `gates.py` đăng ký một người nghe vào `edge.barrier.listeners` (móc chỉ-đọc thêm vào `barrier.py`, không đổi cách điều khiển servo), đẩy WebSocket `gate_status` mỗi khi chắn mở/hạ/giữ mở, và tự đóng cảnh báo `C2_TIMEOUT` của cổng khi chắn hạ.
+- `GET /api/v1/gates` trả trạng thái hai thanh chắn; `POST /api/v1/gate/{gate}/manual-open` (lý do bắt buộc) ghi một lượt `MANUAL` rồi mở chắn bằng đúng hàm `pipeline._open_and_wait()` mà lượt tự động và "Cho qua" dùng, nên quy tắc chờ C2 / giữ mở / hỏng-thì-mở vẫn do lớp biên giữ.
+- `barrier.bind_loop()` tạo lại khoá và cờ C2 khi đổi vòng lặp sự kiện (server khởi động lại trong cùng tiến trình, ví dụ pytest).
+- Chế độ thử: lượt hợp lệ do "Công cụ thử" tạo cũng mở chắn (servo giả lập) và giả lập C2 sau `GV_DEV_C2_DELAY_S`; kịch bản `c2_timeout_in/out` "quên" báo C2 để thử giữ mở, `c2_in/out` báo C2 muộn.

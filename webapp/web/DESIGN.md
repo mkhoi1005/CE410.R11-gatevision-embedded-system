@@ -19,3 +19,5 @@ Thay cho v2 (tông giấy sổ trực, bị nhận xét là chung chung, trông 
 - Xe trong bãi: mỗi phiên gửi là một tấm vé (cuống A "Vào", số phiên, giờ vào, thẻ biển, thời gian đã gửi, ảnh nhỏ, con dấu ĐANG GỬI / CHƯA XÁC NHẬN). Lịch sử vẫn là bảng trên máy tính vì cần lọc và so sánh; từ 760 px trở xuống chuyển sang danh sách vé
 - Chuyển động: một đường cong `cubic-bezier(.22, 1, .36, 1)`; chỉ bàn xử lý và hộp thoại "rơi" xuống khi hiện; tôn trọng `prefers-reduced-motion`
 - Không dùng hình nhân vật, logo hay chữ nước ngoài; chữ hiệu ứng là tiếng Việt
+- Thanh chắn (02/12/2026): nhãn bo tròn viền theo màu trạng thái trên ô camera và thẻ thiết bị: xanh "Đã hạ", vàng "Đang mở, chờ xe qua", nền đỏ chữ trắng "Giữ mở", xám "Không rõ". Kẹt chắn (C2 quá hạn) là khung hồng viền dày trên cùng trang Giám sát với bong bóng "Kẹt chắn!", vì người trực phải ra làn ngay
+- Lượt mở chắn bằng tay: con dấu xanh dương "MỞ TAY" (khác xanh lá của lượt tự động, để nhìn sổ trực là biết lượt nào do người mở); vé không có ảnh dùng ô sọc "Không ảnh"

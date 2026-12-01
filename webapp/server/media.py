@@ -7,6 +7,9 @@ MONO = 'font-family="Consolas,Menlo,monospace" font-weight="700" text-anchor="mi
 
 
 def _parts(plate: str):
+    if " " in str(plate):                       # dạng của module AI: "59-P1 664.80"
+        a, b = str(plate).split(" ", 1)
+        return a, b
     m = str(plate).split("-")
     b = "".join(m[1:])
     if len(b) == 5 and b.isdigit():

@@ -1,4 +1,4 @@
-# Hợp đồng API cho web: bản nháp v0
+# Hợp đồng API cho web: bản nháp v0.2 (01/12/2026: thêm thanh chắn, mở tay, định dạng biển)
 
 Phạm vi: các endpoint mà trình duyệt gọi (v2 mục 6.3). Phần ESP32 ↔ Server (v2 mục 6.1) giữ nguyên, không nằm ở đây.
 Nhãn: **[v2]** = có trong prompt v2. **[ĐỀ XUẤT]** = mình thêm, CẦN XÁC NHẬN. **[Q3/Q4/Q8/Q9]** = phụ thuộc quyết định chưa chốt.
@@ -11,6 +11,7 @@ Chỉ thêm trường, không đổi trường cũ. Tiền tố `/api/v1`.
 - Lỗi: HTTP 4xx/5xx kèm `{"error": {"code": "STRING", "message": "tiếng Việt"}}`. [ĐỀ XUẤT]
 - Ảnh: đường dẫn tương đối dưới `/media/...`, cần đăng nhập, server chặn path traversal. Đuôi file tùy nguồn (ảnh thật `.jpg`, ảnh giả của chế độ thử `.svg`). [v2 mục 8]
 - Tài khoản có `must_change_password = true`: mọi endpoint trừ `/auth/*`, `GET /users/me`, `POST /users/me/password` trả 403 `PASSWORD_CHANGE_REQUIRED` cho đến khi đổi mật khẩu. [ĐỀ XUẤT]
+- Biển số: server trả theo đúng định dạng của module AI (`plate_ocr.format_plate`): dòng trên và dòng dưới cách nhau **một dấu cách**, ví dụ `"59-P1 664.80"` (xe máy, dòng dưới 5 số), `"51-AB 1234"` (dòng dưới 4 số). Biển người trực nhập tay được server chuẩn hóa về cùng dạng. So khớp luôn dùng dạng rút gọn (bỏ dấu cách, `-`, `.`), nên dữ liệu cũ dạng `59X1-12345` vẫn dùng được. Biển không xác định: `UNKNOWN-<event_id>`. [ĐỀ XUẤT, theo nhánh AI]
 - Phân trang danh sách: `?limit=50&cursor=<id>`, trả `{"items": [...], "next_cursor": "..."|null}`. [ĐỀ XUẤT]
 
 ## Kiểu dữ liệu
@@ -22,7 +23,7 @@ Chỉ thêm trường, không đổi trường cũ. Tiền tố `/api/v1`.
   "time": "2026-11-17T04:12:09Z",
   "gate": "IN",
   "device_id": "cam-a",
-  "plate": "59X1-12345",
+  "plate": "59-X1 123.45",
   "confidence": 0.87,
   "decision": "OPEN",
   "status": "OK",
@@ -33,16 +34,17 @@ Chỉ thêm trường, không đổi trường cũ. Tiền tố `/api/v1`.
   "resolution": null
 }
 ```
-- `gate`: `IN` | `OUT`. `decision`: `OPEN` | `HOLD`. `status`: `OK` | `DUPLICATE_IN` | `MISMATCH` | `UNREADABLE` | `FUZZY`. [v2 mục 6.1]
+- `gate`: `IN` | `OUT`. `decision`: `OPEN` | `HOLD`. `status`: `OK` | `DUPLICATE_IN` | `MISMATCH` | `UNREADABLE` | `FUZZY` | `MANUAL`. [v2 mục 6.1; `MANUAL` ĐỀ XUẤT]
+- `MANUAL`: lượt do người trực mở chắn bằng tay (`POST /gate/{gate}/manual-open`), `decision = OPEN`, không có ảnh (`image_url = null`), `resolution.action = "MANUAL_OPEN"` kèm `reason`. [ĐỀ XUẤT]
 - `plate`, `plate_image_url`, `confidence` có thể `null` khi `UNREADABLE`. [v2]
-- `fuzzy_candidates`: danh sách `{"session_id": 12, "plate": "59X1-12346"}`, có khi `status = FUZZY`. [v2 mục 4]
-- `resolution`: `null` khi chưa xử lý; sau khi xử lý: `{"action": "PASS"|"DENY"|"EXPIRED", "operator_id": 3, "operator_name": "...", "time": "...", "manual_plate": "..."|null}`. `EXPIRED` khi hết `HOLD_MAX_S` (không có `operator_id`). `operator_name` để web hiển thị tên người xử lý. [Q3, Q4, ĐỀ XUẤT]
+- `fuzzy_candidates`: danh sách `{"session_id": 12, "plate": "59-X1 123.46"}`, có khi `status = FUZZY`. [v2 mục 4]
+- `resolution`: `null` khi chưa xử lý; sau khi xử lý: `{"action": "PASS"|"DENY"|"EXPIRED"|"MANUAL_OPEN", "operator_id": 3, "operator_name": "...", "time": "...", "manual_plate": "..."|null, "reason": "..."}` (`reason` chỉ có ở `MANUAL_OPEN`). `EXPIRED` khi hết `HOLD_MAX_S` (không có `operator_id`). `operator_name` để web hiển thị tên người xử lý. [Q3, Q4, ĐỀ XUẤT]
 - `hold_expires_at`: thời điểm `HOLD` hết hạn (từ `HOLD_MAX_S`), chỉ có khi đang `HOLD`. [ĐỀ XUẤT, Q10]
 
 **Session** (một lượt xe trong bãi)
 ```json
 {
-  "id": 311, "plate": "59X1-12345",
+  "id": 311, "plate": "59-X1 123.45",
   "time_in": "2026-11-17T04:12:09Z", "image_in_url": "/media/...", "confidence_in": 0.87,
   "time_out": null, "image_out_url": null, "confidence_out": null,
   "status": "IN", "flagged": false
@@ -55,7 +57,8 @@ Chỉ thêm trường, không đổi trường cũ. Tiền tố `/api/v1`.
 ```json
 {"id": 77, "type": "MISMATCH", "event_id": 1025, "time": "...", "status": "OPEN", "message": "Biển ra không khớp phiên nào đang mở"}
 ```
-- `type`: `DUPLICATE_IN` | `MISMATCH` | `UNREADABLE` | `FUZZY` | `DEVICE_OFFLINE`. [v2 mục 8]
+- `type`: `DUPLICATE_IN` | `MISMATCH` | `UNREADABLE` | `FUZZY` | `DEVICE_OFFLINE` | `C2_TIMEOUT`. [v2 mục 8; `C2_TIMEOUT` từ lớp biên `server/edge`]
+- `C2_TIMEOUT`: thanh chắn đã mở nhưng cảm biến C2 không báo xe qua sau `GV_C2_TIMEOUT_S` (mặc định 20 s), nên chắn **giữ mở** chờ người trực ra kiểm tra. Có `event_id` của lượt đã mở chắn. Server tự chuyển `RESOLVED` khi thanh chắn cổng đó hạ (C2 báo muộn). [ĐỀ XUẤT]
 - `status`: `OPEN` | `RESOLVED`. [ĐỀ XUẤT]
 - `DEVICE_OFFLINE` không có `event_id`, có `device_id`. [ĐỀ XUẤT]
 
@@ -67,6 +70,14 @@ Chỉ thêm trường, không đổi trường cũ. Tiền tố `/api/v1`.
 - Các trường `device_id, ip, rssi, uptime, state` lấy từ heartbeat. [v2 mục 6.1]
 - `stream_url`: địa chỉ ESP32 (mặc định) hoặc đường dẫn proxy trên Pi. [Q8]
 - `state`: một trong các trạng thái máy trạng thái ESP32 (`IDLE`, `DETECTED`, `CAPTURING`, `WAITING_SERVER`, `GATE_OPENING`, `GATE_OPEN`, `GATE_CLOSING`, `COOLDOWN`, `HOLD`, `ERROR_RETRY`, `OFFLINE`). [v2 mục 4]
+
+**Gate** (thanh chắn của một cổng) [ĐỀ XUẤT]
+```json
+{"gate": "IN", "barrier": "CLOSED", "mode": "two_way", "since": "2026-12-01T16:40:17Z"}
+```
+- `barrier`: `CLOSED` (hạ) | `OPEN` (đang mở, chờ cảm biến C2 báo xe qua rồi tự hạ) | `HELD_OPEN` (giữ mở vì C2 quá hạn, có cảnh báo `C2_TIMEOUT`) | `UNKNOWN` (lớp biên chưa chạy, web không biết thanh chắn ở đâu).
+- `mode`: `two_way` | `fail_open` (biến `GV_BARRIER_MODE` của lớp biên); `null` khi `UNKNOWN`.
+- Chính sách đã chốt (nhóm, 01/12/2026): lỗi **nhận dạng** thì chắn giữ hạ (`HOLD`), người trực kiểm tra rồi mở; lỗi **hạ tầng** (mất điện, mất mạng, chương trình dừng) thì chắn mở để xe không bị kẹt.
 
 **User**: `{"id": 3, "username": "...", "display_name": "...", "role": "admin"|"staff", "must_change_password": false}`. [ĐỀ XUẤT trường]
 
@@ -86,6 +97,8 @@ Chỉ thêm trường, không đổi trường cũ. Tiền tố `/api/v1`.
 | `GET /alerts` | đăng nhập | Lọc: `status=OPEN`. [v2] |
 | `POST /gate/{gate}/override` | đăng nhập | Xử lý lượt `HOLD`, xem bên dưới. [v2, Q3, Q4] |
 | `GET /devices` | đăng nhập | Danh sách `Device`. [v2] |
+| `GET /gates` | đăng nhập | `{"items": [Gate, Gate]}` trạng thái hai thanh chắn. [ĐỀ XUẤT] |
+| `POST /gate/{gate}/manual-open` | đăng nhập | Mở chắn bằng tay, xem bên dưới. [ĐỀ XUẤT] |
 | `GET /stats` | đăng nhập | Thống kê cơ bản, xem bên dưới. [v2] |
 | `GET /healthz` | công khai | `{"status": "ok"}`, không lộ chi tiết. [v2] |
 | `WS /ws/events` | đăng nhập | Đẩy thông điệp thời gian thực. [v2] |
@@ -106,6 +119,20 @@ Phản hồi: 200 `{"event": Event}` với `resolution` đã điền. Lỗi:
 - Web không tự thử lại lệnh này khi lỗi mạng: hiển thị lỗi và để người trực tự quyết, để tránh mở nhầm. [ĐỀ XUẤT]
 - Server ghi `operator_id` và, nếu Q9 được duyệt, ghi `audit_log`.
 
+### `POST /gate/{gate}/manual-open` [ĐỀ XUẤT]
+
+Dùng khi người trực đã kiểm tra bằng mắt và cần mở chắn mà **không có lượt `HOLD` nào để "Cho qua"** (lượt giữ đã hết hạn, camera không chụp được, xe ưu tiên, thử thanh chắn). Có lượt đang `HOLD` thì dùng `override`.
+
+Body:
+```json
+{"reason": "Lượt giữ đã hết hạn, đã kiểm tra giấy tờ", "plate": null, "session_id": null, "track_vehicle": true}
+```
+- `reason`: bắt buộc, 3–200 ký tự.
+- `track_vehicle` (mặc định `true`): có xe thật đi qua và cần ghi vào bãi. Cổng VÀO: mở phiên với `plate` (đã chuẩn hóa) hoặc `UNKNOWN-<event_id>` (`flagged`) nếu để trống. Cổng RA: đóng `session_id` nếu có. `false` (thử thanh chắn): chỉ ghi lượt, không đụng phiên.
+- Server tạo một Event `status = MANUAL`, `decision = OPEN`, rồi mở chắn qua lớp biên; chắn tự hạ khi C2 báo xe qua (giống lượt `OPEN` thường).
+
+Phản hồi: 200 `{"event": Event, "gate": Gate}`. Lỗi: 422 `INVALID` (thiếu lý do), `INVALID_PLATE`, `INVALID_SESSION`; 409 `DUPLICATE_IN`; 409 `BARRIER_NOT_CLOSED` (chắn đang mở/giữ mở); 503 `BARRIER_UNAVAILABLE` (lớp biên không chạy, server **không** ghi lượt để tránh báo mở mà chắn không mở). Web không tự thử lại.
+
 ### `GET /stats` [ĐỀ XUẤT, v2 chưa định nghĩa]
 ```json
 {"inside_now": 12, "in_today": 40, "out_today": 28, "hold_today": 3, "unreadable_today": 2}
@@ -121,8 +148,9 @@ Thông điệp dạng `{"type": "...", "data": {...}}`: [v2: ba loại đầu]
 | `event_updated` | Event | Lượt `HOLD` được xử lý hoặc hết hạn [ĐỀ XUẤT] |
 | `alert` | Alert | Cảnh báo mới hoặc đổi trạng thái |
 | `device_status` | Device | Heartbeat đổi trạng thái hoặc mất/có lại kết nối |
+| `gate_status` | Gate | Thanh chắn đổi trạng thái (mở, hạ, giữ mở) [ĐỀ XUẤT] |
 
-Hành vi của web: tự kết nối lại (chờ tăng dần, tối đa vài giây). Khi kết nối lại, tải lại `GET /events` và `GET /alerts?status=OPEN` để không sót thông điệp trong lúc mất kết nối. Trong lúc mất kết nối, hiện biểu ngữ và khóa nút "Cho qua". [ĐỀ XUẤT]
+Hành vi của web: tự kết nối lại (chờ tăng dần, tối đa vài giây). Khi kết nối lại, tải lại `GET /events`, `GET /alerts?status=OPEN` và `GET /gates` để không sót thông điệp trong lúc mất kết nối. Trong lúc mất kết nối, hiện biểu ngữ và khóa nút "Cho qua". [ĐỀ XUẤT]
 
 ## Việc cần nhóm xác nhận
 

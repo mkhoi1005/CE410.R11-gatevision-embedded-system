@@ -15,12 +15,8 @@
   const fail = (status, code, message) => { throw { status, code, message }; };
 
   /* ---------- ảnh giả (hình học, không phải ảnh thật) ---------- */
-  function parts(plate) {
-    const m = String(plate).split('-');
-    let b = m.slice(1).join('');
-    if (/^\d{5}$/.test(b)) b = b.slice(0, 3) + '.' + b.slice(3);
-    return [m[0], b];
-  }
+  const P = window.GV_PLATE;
+  const parts = plate => P.lines(plate);
   function plateSVG(plate) {
     const [a, b] = parts(plate);
     const f = 'font-family="Consolas,Menlo,monospace" font-weight="700" text-anchor="middle" fill="#1d2a30"';
@@ -43,7 +39,8 @@
   const IDLE = frameSVG('IDLE', 0);
 
   /* ---------- trạng thái ---------- */
-  const PLATES = ['59X1-12345', '59C2-67890', '51F1-24680', '59B1-10805', '50Z1-11223', '59H1-45678', '61B1-33445', '72D1-90817', '59P3-13579', '52K1-77010'];
+  const PLATES = ['59X1-12345', '59C2-67890', '51F1-24680', '59B1-10805', '50Z1-11223', '59H1-45678', '61B1-33445', '72D1-90817', '59P3-13579', '52K1-77010'].map(P.fmt);
+  const C2_TIMEOUT_MS = 20000, C2_DEV_MS = 3000, TRAVEL_MS = 600;   // giống server/edge (C2 20 s) và chế độ thử của server (xe qua sau 3 s)
   const S = {
     nextEvent: 1, nextSession: 1, nextAlert: 1, nextUser: 3, bootAt: Date.now(), wsUp: true, fails: 0,
     cur: null, users: [
@@ -51,6 +48,8 @@
       { id: 2, username: 'truc1', display_name: 'Nhân viên trực 1', role: 'staff', must_change_password: false, password: 'truc1234' }
     ],
     events: [], sessions: [], alerts: [], timers: {}, listeners: new Set(),
+    gates: { IN: { gate: 'IN', barrier: 'CLOSED', mode: 'two_way', since: null }, OUT: { gate: 'OUT', barrier: 'CLOSED', mode: 'two_way', since: null } },
+    skipC2: new Set(), c2Wait: {},
     devices: [
       { device_id: 'cam-a', gate: 'IN', ip: '192.168.4.11', rssi: -58, state: 'IDLE', online: true, last: Date.now(), stream_url: null },
       { device_id: 'cam-b', gate: 'OUT', ip: '192.168.4.12', rssi: -66, state: 'IDLE', online: true, last: Date.now(), stream_url: null }
@@ -73,6 +72,33 @@
   function resolveAlerts(match) {
     S.alerts.filter(a => a.status === 'OPEN' && match(a)).forEach(a => { a.status = 'RESOLVED'; emit({ type: 'alert', data: a }); });
   }
+  /* ---------- thanh chắn giả: mở, chờ C2, hạ; C2 quá hạn thì GIỮ MỞ (giống server/edge/barrier.py) ---------- */
+  function setGate(gate, barrier) {
+    const g = S.gates[gate]; g.barrier = barrier; g.since = iso(Date.now());
+    emit({ type: 'gate_status', data: { ...g } });
+    if (barrier === 'CLOSED') resolveAlerts(a => a.type === 'C2_TIMEOUT' && S.events.some(e => e.event_id === a.event_id && e.gate === gate));
+  }
+  function passVehicle(gate, ev) {
+    const dev = S.devices.find(d => d.gate === gate);
+    setGate(gate, 'OPEN');
+    clearTimeout(S.c2Wait[gate]);
+    if (S.skipC2.has(gate)) {
+      S.skipC2.delete(gate);
+      S.c2Wait[gate] = setTimeout(() => {
+        if (S.gates[gate].barrier !== 'OPEN') return;
+        setGate(gate, 'HELD_OPEN');
+        newAlert('C2_TIMEOUT', ev, dev, `Cổng ${gate}: cảm biến C2 không báo xe đã qua sau 20 giây. Thanh chắn đang GIỮ MỞ, cần kiểm tra tại chỗ.`);
+      }, C2_TIMEOUT_MS);
+    } else {
+      S.c2Wait[gate] = setTimeout(() => c2Passed(gate), C2_DEV_MS);
+    }
+  }
+  function c2Passed(gate) {
+    if (S.gates[gate].barrier === 'CLOSED') return;
+    clearTimeout(S.c2Wait[gate]);
+    setTimeout(() => setGate(gate, 'CLOSED'), TRAVEL_MS);
+  }
+
   function fuzzyMatch(read) {
     const r = norm(read);
     return S.sessions.filter(s => {
@@ -94,6 +120,7 @@
   function capture(gate, read, conf, silent, holdS) {
     const dev = S.devices.find(d => d.gate === gate);
     const id = S.nextEvent++;
+    read = P.fmt(read);
     const readable = read && conf >= 0.6;
     const ev = { event_id: id, time: iso(Date.now()), gate, device_id: dev.device_id, plate: readable ? read : null, confidence: readable ? +conf.toFixed(2) : null, decision: 'OPEN', status: 'OK', image_url: frameSVG(readable ? read : null, id), plate_image_url: readable ? plateSVG(read) : null, session_id: null, fuzzy_candidates: [], resolution: null, hold_expires_at: null };
     let msg = '';
@@ -119,7 +146,7 @@
     if (!silent) {
       emit({ type: 'event_created', data: ev });
       if (ev.decision === 'HOLD') { newAlert(ev.status, ev, dev, msg); setState(dev, 'HOLD'); }
-      else setState(dev, 'GATE_OPEN', 4000);
+      else { setState(dev, 'GATE_OPEN', 4000); passVehicle(gate, ev); }
     }
     return ev;
   }
@@ -244,7 +271,7 @@
       if (b.action === 'PASS') {
         if (ev.gate === 'IN' && ev.status === 'UNREADABLE') {
           if (b.manual_plate && !validPlate(b.manual_plate)) fail(422, 'INVALID_PLATE', 'Biển số nhập tay chưa đúng định dạng.');
-          const plate = b.manual_plate ? String(b.manual_plate).trim().toUpperCase() : 'UNKNOWN-' + ev.event_id;
+          const plate = b.manual_plate ? P.fmt(String(b.manual_plate).trim()) : 'UNKNOWN-' + ev.event_id;
           if (b.manual_plate && inLot(plate)) fail(409, 'DUPLICATE_IN', 'Biển này đã có trong bãi.');
           ev.session_id = openSession(plate, ev, !b.manual_plate).id;
           if (b.manual_plate) ev.plate = plate;
@@ -261,11 +288,38 @@
       }
       clearTimeout(S.timers[ev.event_id]);
       ev.hold_expires_at = null;
-      ev.resolution = { action: b.action, operator_id: me.id, operator_name: me.display_name, time: iso(Date.now()), manual_plate: b.manual_plate || null };
+      ev.resolution = { action: b.action, operator_id: me.id, operator_name: me.display_name, time: iso(Date.now()), manual_plate: b.manual_plate ? P.fmt(String(b.manual_plate).trim()) : null };
       resolveAlerts(a => a.event_id === ev.event_id);
       emit({ type: 'event_updated', data: ev });
-      if (b.action === 'PASS') setState(dev, 'GATE_OPEN', 4000); else setState(dev, 'IDLE');
+      if (b.action === 'PASS') { setState(dev, 'GATE_OPEN', 4000); passVehicle(ev.gate, ev); } else setState(dev, 'IDLE');
       return { event: ev };
+    }
+    if (path === '/gates' && method === 'GET') return { items: [{ ...S.gates.IN }, { ...S.gates.OUT }] };
+    if ((m = path.match(/^\/gate\/(IN|OUT)\/manual-open$/)) && method === 'POST') {
+      const gate = m[1], reason = String(b.reason || '').trim();
+      if (reason.length < 3 || reason.length > 200) fail(422, 'INVALID', 'Hãy ghi lý do mở chắn (3-200 ký tự).');
+      if (S.gates[gate].barrier !== 'CLOSED') fail(409, 'BARRIER_NOT_CLOSED', 'Thanh chắn đang mở, chưa cần mở thêm.');
+      const mp = b.plate ? P.fmt(String(b.plate).trim()) : null;
+      const track = b.track_vehicle !== false;
+      const dev = S.devices.find(d => d.gate === gate);
+      const ev = { event_id: 0, time: iso(Date.now()), gate, device_id: dev.device_id, plate: null, confidence: null, decision: 'OPEN', status: 'MANUAL', image_url: null, plate_image_url: null, session_id: null, fuzzy_candidates: [], resolution: null, hold_expires_at: null };
+      if (track && gate === 'IN') {
+        if (mp && !validPlate(mp)) fail(422, 'INVALID_PLATE', 'Biển số nhập tay chưa đúng định dạng.');
+        if (mp && inLot(mp)) fail(409, 'DUPLICATE_IN', 'Biển này đã có trong bãi.');
+      }
+      let sess = null;
+      if (track && gate === 'OUT' && b.session_id) {
+        sess = S.sessions.find(x => x.id === +b.session_id && x.status === 'IN');
+        if (!sess) fail(422, 'INVALID_SESSION', 'Phiên không còn trong bãi.');
+      }
+      ev.event_id = S.nextEvent++;
+      if (track && gate === 'IN') { ev.plate = mp; ev.session_id = openSession(mp || 'UNKNOWN-' + ev.event_id, ev, !mp).id; }
+      if (sess) { closeSession(sess, ev); ev.session_id = sess.id; ev.plate = sess.plate; }
+      ev.resolution = { action: 'MANUAL_OPEN', operator_id: me.id, operator_name: me.display_name, time: ev.time, manual_plate: mp, reason };
+      S.events.unshift(ev);
+      emit({ type: 'event_created', data: ev });
+      passVehicle(gate, ev);
+      return { event: ev, gate: { ...S.gates[gate] } };
     }
     fail(404, 'NOT_FOUND', 'Không có đường dẫn này.');
   }
@@ -285,7 +339,7 @@
   /* ---------- công cụ thử cho trang Giám sát ---------- */
   function sim(kind) {
     const inside = S.sessions.filter(s => s.status === 'IN');
-    const fresh = () => { let p; do { p = pick(['59A', '59D', '51G', '50M', '62E', '75C']) + pick('123456789') + '-' + String(Math.floor(rnd(10000, 99999))); } while (inLot(p)); return p; };
+    const fresh = () => { let p; do { p = P.fmt(pick(['59A', '59D', '51G', '50M', '62E', '75C']) + pick('123456789') + String(Math.floor(rnd(10000, 99999)))); } while (inLot(p)); return p; };
     const conf = () => rnd(0.78, 0.96);
     switch (kind) {
       case 'in_ok': capture('IN', fresh(), conf()); break;
@@ -294,11 +348,11 @@
       case 'unreadable_in': capture('IN', null, 0); break;
       case 'unreadable_out': capture('OUT', null, 0); break;
       case 'mismatch_out': capture('OUT', fresh(), conf()); break;
-      case 'fuzzy_out': {
-        let s = inside.find(x => [...norm(x.plate)].some(c => CONF[c]));
-        if (!s) { const ev = capture('IN', '59B1-10805', 0.9, false); s = S.sessions.find(x => x.id === ev.session_id); }
-        const r = [...norm(s.plate)]; const i = r.findIndex(c => CONF[c]); r[i] = CONF[r[i]];
-        const t = r.join(''); capture('OUT', t.slice(0, 4) + '-' + t.slice(4), 0.82); break;
+      case 'fuzzy_out': {   // nhầm thực tế nằm ở ký tự thứ 4 (59-P1 đọc thành 59-PI), giống server
+        let s = inside.find(x => CONF[norm(x.plate)[3]]);
+        if (!s) { const ev = capture('IN', '59-B1 108.05', 0.9, false); s = S.sessions.find(x => x.id === ev.session_id); }
+        const r = [...norm(s.plate)]; r[3] = CONF[r[3]];
+        capture('OUT', r.join(''), 0.82); break;
       }
       case 'cam_toggle': case 'cam_a_toggle': {
         const d = S.devices[kind === 'cam_a_toggle' ? 0 : 1], nm = kind === 'cam_a_toggle' ? 'A' : 'B'; d.online = !d.online; d.last = Date.now();
@@ -312,6 +366,15 @@
         if (inside.length) capture('IN', pick(inside).plate, conf()); else capture('OUT', null, 0);
         break;
       case 'burst': for (let i = 0; i < 30; i++) { const p = fresh(); capture('IN', p, conf()); capture('OUT', p, conf()); } break;
+      case 'c2_timeout_in': case 'c2_timeout_out': {
+        const gate = kind === 'c2_timeout_in' ? 'IN' : 'OUT';
+        if (S.gates[gate].barrier !== 'CLOSED') return 'Thanh chắn cổng này đang mở, chờ hạ rồi thử lại.';
+        if (gate === 'OUT' && !inside.length) return 'Bãi đang trống, hãy cho một xe vào trước.';
+        S.skipC2.add(gate);
+        capture(gate, gate === 'IN' ? fresh() : pick(inside).plate, conf()); break;
+      }
+      case 'c2_in': c2Passed('IN'); break;
+      case 'c2_out': c2Passed('OUT'); break;
       case 'reset': location.reload(); break;
       case 'ws_toggle':
         S.wsUp = !S.wsUp;

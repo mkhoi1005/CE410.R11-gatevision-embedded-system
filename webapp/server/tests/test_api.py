@@ -90,7 +90,9 @@ def test_events_seed_filters_pagination(c):
     assert all(e["gate"] == "OUT" for e in c.get("/api/v1/events?gate=OUT").json()["items"])
     assert c.get("/api/v1/events?plate=59q9").json()["items"][0]["status"] == "MISMATCH"
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7 * 3600))
-    assert len(c.get(f"/api/v1/events?from={today}&to={today}&limit=200").json()["items"]) == 8
+    yday = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7 * 3600 - 86400))
+    # dữ liệu mẫu lùi về 3 giờ trước, chạy test lúc gần nửa đêm thì một phần rơi sang hôm qua
+    assert len(c.get(f"/api/v1/events?from={yday}&to={today}&limit=200").json()["items"]) == 8
     assert c.get("/api/v1/events?from=abc").status_code == 422
 
 
@@ -111,8 +113,8 @@ def test_unreadable_in_manual_plate(c):
     r = c.post("/api/v1/gate/IN/override", json={"event_id": ev["event_id"], "action": "PASS", "manual_plate": "59M1-99887"})
     assert r.status_code == 200
     e = r.json()["event"]
-    assert e["resolution"]["action"] == "PASS" and e["resolution"]["operator_name"] == "Nhân viên trực 1" and e["plate"] == "59M1-99887"
-    assert any(s["plate"] == "59M1-99887" for s in c.get("/api/v1/sessions?status=IN").json()["items"])
+    assert e["resolution"]["action"] == "PASS" and e["resolution"]["operator_name"] == "Nhân viên trực 1" and e["plate"] == "59-M1 998.87"
+    assert any(s["plate"] == "59-M1 998.87" for s in c.get("/api/v1/sessions?status=IN").json()["items"])
     assert c.post("/api/v1/gate/IN/override", json={"event_id": ev["event_id"], "action": "PASS"}).json()["error"]["code"] == "ALREADY_RESOLVED"
 
 
@@ -288,3 +290,102 @@ def test_dev_restart_revives_devices(tmp_path, monkeypatch):
         devs = c.get("/api/v1/devices").json()["items"]
         assert all(d["online"] for d in devs)
         assert c.get("/api/v1/alerts?status=OPEN").json()["items"] == []
+
+
+# ---------- thanh chắn, mở tay, định dạng biển (01/12/2026) ----------
+@pytest.fixture()
+def fast_edge(monkeypatch):
+    from server.edge import config as ec
+    monkeypatch.setattr(ec, "SERVO_TRAVEL_S", 0.05)
+    monkeypatch.setattr(ec, "C2_TIMEOUT_S", 0.6)
+    monkeypatch.setenv("GV_DEV_C2_DELAY_S", "0.3")
+
+
+def gate_state(c, gate):
+    return next(g for g in c.get("/api/v1/gates").json()["items"] if g["gate"] == gate)["barrier"]
+
+
+def wait_gate(c, gate, want, t=5.0):
+    end = time.time() + t
+    while time.time() < end:
+        if gate_state(c, gate) == want:
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def test_plate_format_ai_style(c):
+    from server.logic import fmt_plate
+    assert fmt_plate("59X1-12345") == "59-X1 123.45" and fmt_plate("59-P1 664.80") == "59-P1 664.80"
+    assert fmt_plate("51ab1234") == "51-AB 1234" and fmt_plate("UNKNOWN-7") == "UNKNOWN-7"
+    login(c)
+    sim(c, "in_ok")
+    p = c.get("/api/v1/events?limit=1").json()["items"][0]["plate"]
+    assert " " in p and fmt_plate(p) == p
+    assert c.get("/api/v1/events?plate=59x1").json()["items"][0]["plate"] == "59-X1 123.45"
+
+
+def test_gates_and_manual_open(c, fast_edge):
+    login(c)
+    items = c.get("/api/v1/gates").json()["items"]
+    assert [g["barrier"] for g in items] == ["CLOSED", "CLOSED"] and items[0]["mode"] == "two_way"
+    r = c.post("/api/v1/gate/IN/manual-open", json={"reason": " "})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "INVALID"
+    assert c.post("/api/v1/gate/IN/manual-open", json={"reason": "Xe ưu tiên", "plate": "!!"}).json()["error"]["code"] == "INVALID_PLATE"
+    assert c.post("/api/v1/gate/IN/manual-open", json={"reason": "Xe ưu tiên", "plate": "59-X1 123.45"}).json()["error"]["code"] == "DUPLICATE_IN"
+    r = c.post("/api/v1/gate/IN/manual-open", json={"reason": "Hết hạn lượt giữ, đã kiểm tra", "plate": "59a1-11111"})
+    assert r.status_code == 200, r.text
+    ev = r.json()["event"]
+    assert ev["status"] == "MANUAL" and ev["decision"] == "OPEN" and ev["plate"] == "59-A1 111.11" and ev["image_url"] is None
+    assert ev["resolution"]["action"] == "MANUAL_OPEN" and ev["resolution"]["reason"] == "Hết hạn lượt giữ, đã kiểm tra"
+    assert any(s["plate"] == "59-A1 111.11" for s in c.get("/api/v1/sessions?status=IN").json()["items"])
+    assert wait_gate(c, "IN", "OPEN")
+    assert c.post("/api/v1/gate/IN/manual-open", json={"reason": "Lần nữa"}).json()["error"]["code"] == "BARRIER_NOT_CLOSED"
+    assert wait_gate(c, "IN", "CLOSED")   # C2 giả lập báo xe qua -> hạ
+    sid = c.get("/api/v1/sessions?status=IN&plate=59a1").json()["items"][0]["id"]
+    r = c.post("/api/v1/gate/OUT/manual-open", json={"reason": "Camera B không chụp", "session_id": sid})
+    assert r.status_code == 200 and r.json()["event"]["session_id"] == sid
+    assert not c.get("/api/v1/sessions?status=IN&plate=59a1").json()["items"]
+    assert wait_gate(c, "OUT", "CLOSED")
+    n_in = len(c.get("/api/v1/sessions?status=IN").json()["items"])
+    r = c.post("/api/v1/gate/IN/manual-open", json={"reason": "Thử thanh chắn", "track_vehicle": False})
+    assert r.status_code == 200 and r.json()["event"]["session_id"] is None
+    assert len(c.get("/api/v1/sessions?status=IN").json()["items"]) == n_in
+    assert len(c.get("/api/v1/events?status=MANUAL").json()["items"]) == 3
+
+
+def test_c2_timeout_alert_and_late_c2(c, fast_edge):
+    login(c)
+    sim(c, "c2_timeout_in")
+    assert wait_gate(c, "IN", "HELD_OPEN")
+    al = [a for a in c.get("/api/v1/alerts?status=OPEN").json()["items"] if a["type"] == "C2_TIMEOUT"]
+    assert len(al) == 1 and al[0]["event_id"]
+    sim(c, "c2_in")                       # C2 báo muộn -> hạ, cảnh báo tự đóng
+    assert wait_gate(c, "IN", "CLOSED")
+    assert not [a for a in c.get("/api/v1/alerts?status=OPEN").json()["items"] if a["type"] == "C2_TIMEOUT"]
+
+
+def test_override_pass_opens_barrier(c, fast_edge):
+    login(c)
+    ev = hold(c, "unreadable_in")
+    assert c.post("/api/v1/gate/IN/override", json={"event_id": ev["event_id"], "action": "PASS"}).status_code == 200
+    assert wait_gate(c, "IN", "OPEN") and wait_gate(c, "IN", "CLOSED")
+    ev = hold(c, "unreadable_out")        # Từ chối: chắn không nhúc nhích
+    c.post("/api/v1/gate/OUT/override", json={"event_id": ev["event_id"], "action": "DENY"})
+    time.sleep(0.3)
+    assert gate_state(c, "OUT") == "CLOSED"
+
+
+def test_manual_open_refused_without_edge(tmp_path, monkeypatch):
+    monkeypatch.setenv("GV_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("GV_DEV", "1")
+    monkeypatch.setenv("GV_EDGE_AUTOSTART", "0")
+    from server import main
+    main.FAILS.clear()
+    with TestClient(main.app) as c:
+        login(c)
+        assert [g["barrier"] for g in c.get("/api/v1/gates").json()["items"]] == ["UNKNOWN", "UNKNOWN"]
+        before = len(c.get("/api/v1/events?limit=200").json()["items"])
+        r = c.post("/api/v1/gate/IN/manual-open", json={"reason": "Xe ưu tiên"})
+        assert r.status_code == 503 and r.json()["error"]["code"] == "BARRIER_UNAVAILABLE"
+        assert len(c.get("/api/v1/events?limit=200").json()["items"]) == before   # không ghi lượt khi chắn không mở được

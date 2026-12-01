@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import config, db, logic, media, security
+from . import config, db, gates, logic, media, security
 from .edge import install as install_edge
 from .hub import hub
 from .logic import ApiError, alert_out, device_out, event_out, norm, session_out
@@ -55,11 +55,11 @@ def seed_first_run():
 
 def seed_demo():
     """Dữ liệu mẫu như bản server giả trong trình duyệt (chỉ khi GV_DEV=1)."""
-    plates = ["59X1-12345", "59C2-67890", "51F1-24680", "59B1-10805", "50Z1-11223", "59H1-45678"]
+    plates = ["59-X1 123.45", "59-C2 678.90", "51-F1 246.80", "59-B1 108.05", "50-Z1 112.23", "59-H1 456.78"]
     t0 = db.now_utc()
     for i, p in enumerate(plates):
         logic.process_capture("IN", p, random.uniform(0.8, 0.96), make_images=media.fake_images, when=t0 - timedelta(minutes=180 - i * 25), silent=True)
-    m = logic.process_capture("OUT", "59Q9-00000", 0.88, make_images=media.fake_images, when=t0 - timedelta(minutes=40), silent=True)
+    m = logic.process_capture("OUT", "59-Q9 000.00", 0.88, make_images=media.fake_images, when=t0 - timedelta(minutes=40), silent=True)
     res = {"action": "DENY", "operator_id": 2, "operator_name": "Nhân viên trực 1", "time": db.iso(t0 - timedelta(minutes=39)), "manual_plate": None}
     with db.conn:
         db.conn.execute("UPDATE events SET resolution=?, hold_expires_at=NULL WHERE event_id=?", (db.dumps(res), m["event_id"]))
@@ -106,12 +106,16 @@ async def lifespan(app):
             db.conn.execute("UPDATE devices SET online=1, state='IDLE', last_seen=?", (db.iso(db.now_utc()),))
         logic.resolve_alerts("type='DEVICE_OFFLINE'", ())
     logic.expire_due()  # fail-safe: lượt HOLD đã quá hạn trong lúc server tắt thì đánh dấu hết hạn, không mở
+    gates.install()
+    if config.edge_autostart():
+        await gates.start()   # thanh chắn về vị trí hạ, hàng đợi ảnh, nạp model (lỗi model chỉ ghi log)
     tasks = [asyncio.create_task(expiry_loop())]
     if config.dev():
         tasks.append(asyncio.create_task(dev_heartbeat_loop()))
     yield
     for t in tasks:
         t.cancel()
+    await gates.stop()
     await hub.stop()
 
 
@@ -208,6 +212,13 @@ class UserCreate(BaseModel):
 
 class UserPatch(BaseModel):
     role: Optional[str] = None
+
+
+class ManualOpenIn(BaseModel):
+    reason: str
+    plate: Optional[str] = None
+    session_id: Optional[int] = None
+    track_vehicle: bool = True
 
 
 class OverrideIn(BaseModel):
@@ -374,13 +385,24 @@ async def gate_override(gate: str, body: OverrideIn, u=Depends(user_ok)):
     return {"event": logic.override(gate, body.event_id, body.action, body.manual_plate, body.session_id, u)}
 
 
+@api.post("/gate/{gate}/manual-open")
+async def gate_manual_open(gate: str, body: ManualOpenIn, u=Depends(user_ok)):
+    ev = logic.manual_open(gate, body.reason, body.plate, body.session_id, body.track_vehicle, u)
+    return {"event": ev, "gate": gates.snapshot(gate)}
+
+
+@api.get("/gates")
+async def list_gates(_=Depends(user_ok)):
+    return {"items": gates.all_()}
+
+
 @api.get("/events")
 async def list_events(gate: str = "", status: str = "", plate: str = "", from_: str = Query("", alias="from"), to: str = "",
                        cursor: str = "", limit: int = 50, _=Depends(user_ok)):
     w, a = [], []
     if gate in ("IN", "OUT"):
         w.append("gate=?"); a.append(gate)
-    if status in ("OK", "DUPLICATE_IN", "MISMATCH", "UNREADABLE", "FUZZY"):
+    if status in ("OK", "DUPLICATE_IN", "MISMATCH", "UNREADABLE", "FUZZY", "MANUAL"):
         w.append("status=?"); a.append(status)
     if plate:
         w.append("plate_norm LIKE ?"); a.append(f"%{norm(plate)}%")
@@ -462,11 +484,15 @@ async def dev_sim(kind: str, _=Depends(user_ok)):
 
     def fresh():
         while True:
-            p = random.choice(["59A", "59D", "51G", "50M", "62E", "75C"]) + random.choice("123456789") + "-" + str(random.randint(10000, 99999))
+            p = logic.fmt_plate(random.choice(["59A", "59D", "51G", "50M", "62E", "75C"]) + random.choice("123456789") + str(random.randint(10000, 99999)))
             if not logic.in_lot(p):
                 return p
 
-    cap = lambda g, p, c: logic.process_capture(g, p, c, make_images=media.fake_images)
+    def cap(g, p, c, **kw):
+        ev = logic.process_capture(g, p, c, make_images=media.fake_images, **kw)
+        if ev["decision"] == "OPEN":   # như lượt thật từ ESP32: mở chắn, chờ C2 (giả lập) rồi hạ
+            gates.dev_open(g, ev["event_id"], ev["device_id"])
+        return ev
     if kind == "in_ok":
         cap("IN", fresh(), conf())
     elif kind == "out_ok" and inside:
@@ -480,15 +506,14 @@ async def dev_sim(kind: str, _=Depends(user_ok)):
     elif kind == "mismatch_out":
         cap("OUT", fresh(), conf())
     elif kind == "fuzzy_out":
-        s = next((x for x in inside if any(c in CONF_SWAP for c in x["plate_norm"])), None)
+        # AI luôn sửa số tỉnh và dòng dưới về chữ số, nên nhầm thực tế nằm ở ký tự thứ 4 (59-P1 đọc thành 59-PI)
+        s = next((x for x in inside if len(x["plate_norm"]) > 3 and x["plate_norm"][3] in CONF_SWAP), None)
         if not s:
-            ev = cap("IN", "59B1-10805", 0.9)
+            ev = cap("IN", "59-B1 108.05", 0.9)
             s = db.one("SELECT * FROM lot_sessions WHERE id=?", (ev["session_id"],))
         r = list(s["plate_norm"])
-        i = next(i for i, c in enumerate(r) if c in CONF_SWAP)
-        r[i] = CONF_SWAP[r[i]]
-        t = "".join(r)
-        cap("OUT", t[:4] + "-" + t[4:], 0.82)
+        r[3] = CONF_SWAP[r[3]]
+        cap("OUT", "".join(r), 0.82)
     elif kind in ("cam_toggle", "cam_a_toggle"):
         gate = "IN" if kind == "cam_a_toggle" else "OUT"
         d = db.one("SELECT * FROM devices WHERE gate=?", (gate,))
@@ -501,7 +526,7 @@ async def dev_sim(kind: str, _=Depends(user_ok)):
         else:
             logic.create_alert("DEVICE_OFFLINE", f"Camera {'A' if gate == 'IN' else 'B'} mất kết nối", device_id=d["device_id"])
     elif kind == "hold_short":  # lượt giữ chỉ 15 giây, để thử hết hạn
-        logic.process_capture("OUT", fresh(), conf(), make_images=media.fake_images, hold_s=15)
+        cap("OUT", fresh(), conf(), hold_s=15)
     elif kind == "multi_hold":  # ba lượt giữ cùng lúc, để thử hàng chờ
         cap("IN", None, 0)
         cap("OUT", fresh(), conf())
@@ -514,6 +539,16 @@ async def dev_sim(kind: str, _=Depends(user_ok)):
             p = fresh()
             cap("IN", p, conf())
             cap("OUT", p, conf())
+    elif kind in ("c2_timeout_in", "c2_timeout_out"):  # xe hợp lệ nhưng cảm biến C2 không báo -> chắn giữ mở
+        gate = "IN" if kind == "c2_timeout_in" else "OUT"
+        if gates.snapshot(gate)["barrier"] != "CLOSED":
+            raise ApiError(409, "BARRIER_NOT_CLOSED", "Thanh chắn cổng này đang mở, chờ hạ rồi thử lại.")
+        if gate == "OUT" and not inside:
+            raise ApiError(409, "INVALID", "Bãi đang trống, hãy cho một xe vào trước.")
+        gates.dev_skip_next_c2(gate)
+        cap(gate, fresh() if gate == "IN" else random.choice(inside)["plate"], conf())
+    elif kind in ("c2_in", "c2_out"):  # cảm biến C2 báo xe đã qua (muộn) -> chắn hạ
+        gates.dev_c2("IN" if kind == "c2_in" else "OUT")
     elif kind == "reset":  # xóa lượt xe/cảnh báo, nạp lại dữ liệu mẫu; giữ nguyên tài khoản
         reset_demo_data()
     elif kind == "ws_toggle":

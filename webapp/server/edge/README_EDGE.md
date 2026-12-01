@@ -130,6 +130,13 @@ Khuyến nghị dùng `fail_open` cho bản báo cáo vì quy tắc hỏng-thì-
 Hàm `panic_open()` được gắn vào `atexit`, `SIGINT` và `SIGTERM` nên mọi đường thoát đều nhả
 servo.
 
+**Báo trạng thái cho web (thêm 02/12/2026 khi ghép vào `web-interface`).** `Barrier` có thêm
+thuộc tính `state` (`CLOSED` / `OPEN` / `HELD_OPEN`), cờ `held`, mốc `since`, và danh sách
+`barrier.listeners` được gọi mỗi khi chắn mở, hạ hoặc chuyển sang giữ mở. Phần web
+(`server/gates.py`) chỉ đọc qua đây; lỗi ở người nghe được bắt lại, không ảnh hưởng servo.
+`bind_loop()` tạo lại khoá và cờ C2 khi vòng lặp sự kiện đổi. Server giờ bật lớp biên ngay lúc
+khởi động (`GV_EDGE_AUTOSTART=1`), đúng gợi ý ở mục 1.
+
 ---
 
 ## 4. Cảm biến C2 — chọn bằng cấu hình

@@ -1,6 +1,6 @@
 # Web GATE VISION: chức năng hiện có và cách kiểm chứng
 
-Cập nhật: 23/11/2026 (bản 3: giao diện "vé gửi xe"; trước đó bản 2 thêm tải CSV, màn hình nhỏ, chạy qua LAN). Phạm vi: phần web (giao diện người trực) và server FastAPI phục vụ web. Phần ESP32 và Raspberry Pi chưa nằm trong tài liệu này (xem mục 6).
+Cập nhật: 02/12/2026 (bản 4: ghép lớp biên `server/edge` của Khoa, thanh chắn trên web, mở chắn bằng tay, cảnh báo C2, biển số theo định dạng AI; bản 3: giao diện "vé gửi xe"). Phạm vi: phần web (giao diện người trực) và server FastAPI phục vụ web. Lớp biên trên Pi (nhận ảnh ESP32, AI, servo) có tài liệu riêng `server/edge/README_EDGE.md`.
 
 ## 1. Đã làm được
 
@@ -9,6 +9,11 @@ Cập nhật: 23/11/2026 (bản 3: giao diện "vé gửi xe"; trước đó b�
 - Giám sát: hai màn hình camera (A = VÀO, B = RA), bàn xử lý lượt đang giữ (HOLD), hàng chờ khi có nhiều lượt giữ, nhật ký lượt gần nhất. Cập nhật tức thời qua WebSocket.
 - Xử lý lượt giữ: Cho qua / Từ chối, có hộp xác nhận. Cổng VÀO không đọc được biển: nhập tay biển (có thể để trống thì tạo phiên `UNKNOWN-<id>`). Cổng RA biển gần giống hoặc không khớp: chọn xe trong bãi để đóng phiên.
 - Lượt giữ có hạn (mặc định 120 giây). Hết hạn thì chuyển `EXPIRED`, cổng không tự mở.
+- Chính sách lỗi (nhóm chốt 01/12/2026): lỗi **nhận dạng** thì chắn giữ hạ, người trực kiểm tra rồi "Cho qua" hoặc "Mở chắn bằng tay"; lỗi **hạ tầng** (mất điện, mất mạng, chương trình dừng) thì chắn mở để xe không kẹt (lớp biên lo).
+- Thanh chắn: mỗi ô camera và trang Thiết bị hiện trạng thái thanh chắn (Đã hạ / Đang mở, chờ xe qua / Giữ mở / Không rõ), cập nhật tức thời qua WebSocket `gate_status`.
+- Mở chắn bằng tay: nút ở mỗi ô camera (chỉ bấm được khi chắn đã hạ và đang kết nối trực tiếp). Bắt buộc chọn hoặc ghi lý do; cổng VÀO nhập biển (để trống thì ghi `UNKNOWN`), cổng RA chọn xe đang ra; lý do "Thử thanh chắn" hoặc "Xe ưu tiên" không ghi xe vào/ra bãi. Lượt ghi lại thành vé có con dấu MỞ TAY, lọc được trong Lịch sử ("Mở chắn bằng tay").
+- Cảnh báo kẹt chắn: cảm biến C2 không báo xe qua sau 20 giây thì chắn giữ mở và trang Giám sát hiện khung "Kẹt chắn!" đỏ trên cùng (kèm âm báo nếu bật). Khung tự tắt khi chắn hạ.
+- Biển số hiển thị đúng định dạng module AI trả (`59-P1 664.80`, hai dòng trên biển lớn); biển nhập tay được chuẩn hóa về cùng dạng.
 - Lịch sử: lọc theo biển, cổng, trạng thái, khoảng thời gian; phân trang "Tải thêm"; bấm dòng (hoặc Enter) xem chi tiết kèm ảnh. Nút "Tải CSV (theo bộ lọc)" xuất bảng ra file mở được bằng Excel (UTF-8 có BOM, tối đa 5000 dòng mỗi lần).
 - Xe trong bãi, Thiết bị (trạng thái, IP, RSSI, uptime), Thống kê trong ngày, Hồ sơ cá nhân, Quản lý người dùng (chỉ admin).
 - Mất kết nối trực tiếp: hiện biểu ngữ, khóa nút "Cho qua", tự kết nối lại rồi tải lại dữ liệu để không sót.
@@ -21,7 +26,8 @@ Cập nhật: 23/11/2026 (bản 3: giao diện "vé gửi xe"; trước đó b�
 - Đủ endpoint theo `web/API_CONTRACT_WEB.md`, WebSocket `/ws/events` có kiểm tra Origin, `/media` cần đăng nhập và chặn path traversal.
 - Vòng kiểm tra hết hạn HOLD, giám sát thiết bị (30 giây không heartbeat thì báo `DEVICE_OFFLINE`).
 - Công cụ thử `POST /dev/sim/{kind}` chỉ tồn tại khi `GV_DEV=1`. Ở chế độ này mỗi lần khởi động server coi hai camera giả lập là đang hoạt động (không có ESP32 thật). Chạy thật thì camera chỉ "online" khi có heartbeat, đúng yêu cầu.
-- 23 bài kiểm thử tự động (`server/tests/test_api.py`).
+- Lớp biên `server/edge` (Khoa) đã ghép vào nhánh `web-interface` và bật cùng server (`GV_EDGE_AUTOSTART=1` mặc định): thanh chắn về vị trí hạ lúc khởi động, nút "Cho qua" và "Mở chắn bằng tay" mở chắn thật. Ở chế độ thử dùng servo giả lập (in ra cửa sổ lệnh) và giả lập cảm biến C2 báo xe qua sau 3 giây (`GV_DEV_C2_DELAY_S`). Máy không có model AI thì chỉ ghi "LỖI nạp model" ở cửa sổ lệnh, web vẫn chạy.
+- 28 bài kiểm thử tự động (`server/tests/test_api.py`) + bộ tự kiểm tra lớp biên `server/edge/tools/smoke_edge.py` (18 nhóm).
 
 ## 2. Cách chạy
 
@@ -53,7 +59,7 @@ Mở "Công cụ thử" rồi làm lần lượt. Mỗi dòng: thao tác, kết 
 | 4 | "Xe ra khớp" | Lượt RA hợp lệ; xe đó rời trang "Xe trong bãi" |
 | 5 | "Biển trùng lúc vào" | Cổng giữ, có cảnh báo; bấm Từ chối: lượt ghi "Từ chối bởi <tên bạn>", không thêm xe vào bãi |
 | 6 | "Vào, không đọc được" rồi Cho qua, để trống biển | Mở cổng, bãi có phiên biển `UNKNOWN-<số>` được đánh dấu cần xử lý |
-| 7 | Như 6 nhưng nhập `59X1-12345` | Phiên mang biển đã nhập. Nhập biển sai định dạng thì báo lỗi, không mở. Nhập biển đang có trong bãi thì báo trùng |
+| 7 | Như 6 nhưng nhập `59x1 12345` | Phiên mang biển `59-X1 123.45` (đã chuẩn hóa). Nhập biển sai định dạng thì báo lỗi, không mở. Nhập biển đang có trong bãi thì báo trùng |
 | 8 | "Ra, biển gần giống" | Bắt buộc chọn xe trong danh sách mới được Cho qua; chọn xong thì phiên đó đóng |
 | 9 | "Ra, không khớp" | Cổng giữ; Cho qua mà không chọn phiên thì mở cổng nhưng không đóng phiên nào; Từ chối thì giữ nguyên |
 | 10 | "Ra, không đọc được" | Giữ cổng, chọn phiên tùy chọn |
@@ -62,7 +68,7 @@ Mở "Công cụ thử" rồi làm lần lượt. Mỗi dòng: thao tác, kết 
 | 13 | "Camera A ngắt/nối" | Màn hình A hiện "Mất kết nối", có cảnh báo thiết bị; nối lại thì cảnh báo tự đóng |
 | 14 | "Camera B ngắt/nối" | Tương tự cho B |
 | 15 | "Ngắt/nối kết nối trực tiếp" | Hiện biểu ngữ mất kết nối, nút "Cho qua" bị khóa; nối lại thì tự mở khóa |
-| 16 | "Thêm 30 xe vào + ra", sang Lịch sử | 25 dòng đầu, có nút "Tải thêm"; bấm thì thêm dòng. Số xe trong bãi không đổi |
+| 16 | "Thêm 30 xe vào + ra", sang Lịch sử | 20 dòng đầu, có nút "Tải thêm"; bấm thì thêm dòng. Số xe trong bãi không đổi |
 | 17 | Lịch sử: lọc theo biển, cổng, trạng thái | Danh sách lọc đúng; "Xóa lọc" trả lại đầy đủ |
 | 18 | Bấm một dòng (hoặc Tab tới dòng rồi Enter) | Hộp chi tiết có ảnh; Esc đóng, focus về dòng cũ |
 | 19 | Mở hộp Cho qua rồi Esc | Hộp đóng, không mở cổng |
@@ -71,7 +77,15 @@ Mở "Công cụ thử" rồi làm lần lượt. Mỗi dòng: thao tác, kết 
 | 22 | Lịch sử: bấm "Tải CSV (theo bộ lọc)" (sau "Thêm 30 xe vào + ra") | Tải file `.csv`; mở bằng Excel thấy đủ dòng, tiếng Việt đúng. Lọc cổng A rồi tải lại thì file chỉ có các dòng "A vào" |
 | 23 | Mở web bằng điện thoại cùng Wi-Fi qua `chay_web_LAN.bat` | Đăng nhập được; bấm "Xe vào hợp lệ" trên máy tính thì điện thoại thấy lượt mới ngay (WebSocket qua IP) |
 | 24 | Thu hẹp cửa sổ trình duyệt xuống khoảng 390 px (hoặc dùng điện thoại) | Không có thanh cuộn ngang; bảng Lịch sử còn cột Thời gian, Cổng, Biển số, Trạng thái; bộ lọc xếp 2 cột; hộp thoại xử lý vẫn đủ nút |
-| 25 | Trang Giám sát khi có lượt giữ ("Ra, biển gần giống") | Chỉ bàn xử lý, đồng hồ đếm ngược và số lượt chờ ở menu có màu hổ phách; các phần khác giữ màu giấy và chữ nâu than; biển số trong sổ trực hiện dạng thẻ biển trắng |
+| 25 | Trang Giám sát khi có lượt giữ ("Ra, biển gần giống") | Bàn xử lý khung hồng "Ê khoan!"; biển lớn hai dòng dạng `59-PI` / `664.80` (sai ở ký tự thứ 4, đúng kiểu nhầm của AI); gợi ý biển giống trong bong bóng thoại |
+| 26 | "Xe vào hợp lệ", nhìn ô Cổng A | Thanh chắn: "Đang mở, chờ xe qua" (vàng), khoảng 3 giây sau về "Đã hạ" (xanh) |
+| 27 | Ô Cổng A > "Mở chắn bằng tay": bấm "Mở chắn" mà chọn "Lý do khác" và để trống | Báo "Hãy ghi lý do", chắn không mở |
+| 28 | Như 27 nhưng chọn "Lượt giữ đã hết hạn…", nhập biển `59a1 22222` | Chắn mở rồi tự hạ; sổ trực thêm vé con dấu MỞ TAY; Xe trong bãi có `59-A1 222.22` (vé "Mở tay", không ảnh); Lịch sử lọc "Mở chắn bằng tay" thấy lượt này, chi tiết ghi người mở và lý do |
+| 29 | Trong lúc chắn đang mở, bấm lại "Mở chắn bằng tay" | Nút bị khóa (server cũng trả 409 `BARRIER_NOT_CLOSED`) |
+| 30 | Cổng B > "Mở chắn bằng tay", lý do "Thử thanh chắn, không có xe" | Không có ô biển/xe; mở xong số xe trong bãi không đổi |
+| 31 | "Xe vào nhưng C2 không báo", đợi hơn 20 giây | Thanh chắn A: "Giữ mở" (đỏ); khung "Kẹt chắn!" đỏ trên cùng trang; nút mở tay cổng A bị khóa |
+| 32 | Sau 31, bấm "C2 cổng A báo xe đã qua" | Chắn A về "Đã hạ", khung "Kẹt chắn!" tự tắt |
+| 33 | Vào Thiết bị | Mỗi thẻ camera có dòng "Thanh chắn: … · kiểu servo hai chiều" |
 
 Lưu ý: trong trang xem trước (artifact) nút "Tải CSV" không tải được vì khung xem trước chặn tải xuống; hãy thử CSV khi chạy server trên máy bạn.
 
@@ -105,10 +119,16 @@ Kiểm chứng riêng cho chế độ server thật:
 | WebSocket, Origin lạ | `test_websocket_events`, `test_websocket_rejects_foreign_origin` |
 | Đường dẫn API lạ, web phục vụ cấu hình server, bản chạy thật không có công cụ thử | `test_unknown_api_path_json`, `test_web_served_with_server_config`, `test_no_dev_tools_in_production` |
 | Các kịch bản mới (giữ ngắn, nhiều lượt, camera A, 30 xe, đặt lại) | `test_dev_scenarios_new` |
+| Định dạng biển theo AI, lọc biển dạng cũ vẫn tìm được | `test_plate_format_ai_style` |
+| Trạng thái thanh chắn, mở tay (lý do, biển, đóng phiên, không ghi xe, chắn đang mở) | `test_gates_and_manual_open` |
+| C2 quá hạn: giữ mở, cảnh báo, C2 báo muộn thì hạ và đóng cảnh báo | `test_c2_timeout_alert_and_late_c2` |
+| "Cho qua" mở chắn thật, "Từ chối" không đụng chắn | `test_override_pass_opens_barrier` |
+| Lớp biên không chạy: từ chối mở tay, không ghi lượt | `test_manual_open_refused_without_edge` |
 
 ## 5. Giới hạn đã biết
 
-- Ảnh camera trong chế độ thử là ảnh giả (SVG), không phải ảnh thật.
+- Ảnh camera trong chế độ thử là ảnh giả (SVG), không phải ảnh thật. Lượt mở tay không có ảnh.
+- Chưa chạy được AI thật trên máy dev (cần `ultralytics`, `onnxruntime` và model từ nhánh AI, xem `server/edge/README_EDGE.md` mục 10).
 - Chưa thử trên Raspberry Pi 4 (chỉ chạy trên máy dev). Đã thử truy cập qua IP LAN trên máy dev (đăng nhập, WebSocket, từ chối Origin lạ đều đúng), chưa thử trên điện thoại thật.
 - Kiểm tra màn hình nhỏ chỉ bằng trình duyệt giả lập kích thước (390 px, 768 px), chưa thử trên thiết bị thật.
 - Sao lưu: tắt server rồi chép thư mục `data/` (xem `server/README_SERVER.md`); chưa có nút sao lưu trong web.
@@ -116,6 +136,6 @@ Kiểm chứng riêng cho chế độ server thật:
 
 ## 6. Chưa làm (chờ nhóm quyết)
 
-- Endpoint ESP32 → server (`capture`, `heartbeat`, `command`) và script giả lập ESP32: để nhóm thống nhất với phần Pi/ESP32 (Q1, D3).
+- Endpoint ESP32 → server đã có ở lớp biên (`/esp32/capture`, `/event`, `/heartbeat`, `/command`, `/status`) kèm giả lập `sim_node`. Firmware node_b hiện gửi khác đường dẫn và header (`/api/v1/capture`, `X-Device-Key`, `node_b_out`): Phúc đang hỏi nhóm bên nào sửa.
 - Nguồn luồng video (Q8): ESP32 trực tiếp hay qua Pi. Web đã đọc `stream_url` từ API nên đổi nguồn không phải sửa web.
 - Q3, Q4, Q5, Q9, Q10 trong `00_PROJECT_STATE.md`: web đang theo đề xuất trong hợp đồng, nếu nhóm đổi thì sửa hợp đồng trước.

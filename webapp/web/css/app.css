@@ -70,6 +70,7 @@ input:focus, select:focus { outline: none; background: #fffdf2; box-shadow: 2px 
 .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; line-height: 20px; color: var(--ink-2); }
 .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; border: 1.5px solid var(--ink); flex: none; }
 .badge .ic { display: none; }
+.badge.man { color: #2c5fb3; }
 .badge.ok { color: var(--ok); } .badge.hold { color: var(--hold); } .badge.err { color: var(--err); } .badge.off { color: var(--off); }
 
 /* ---- thương hiệu ---- */
@@ -118,6 +119,25 @@ input:focus, select:focus { outline: none; background: #fffdf2; box-shadow: 2px 
 .alerts .arow:last-child { border-bottom: 0; }
 .alerts .arow .ic { color: var(--red); }
 .alerts .arow time { margin-left: auto; font: 400 12px var(--mono); color: var(--ink-2); }
+
+/* cảnh báo thanh chắn giữ mở (C2 quá hạn): nổi nhất trang sau bàn xử lý */
+.c2alert { margin-bottom: 24px; background: var(--pink) !important; border-width: 3px; animation: drop .5s var(--ease); }
+.c2row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; flex-wrap: wrap; }
+.c2row + .c2row { border-top: 2px dashed rgba(28, 25, 23, .3); }
+.c2txt { display: grid; gap: 4px; flex: 1; min-width: 220px; }
+.c2txt strong { font: 700 18px/1.2 var(--display); color: var(--red); }
+.c2txt span { font-size: 14px; }
+.c2row time { font-size: 12px; color: var(--ink-2); }
+.sfx.hot { position: static; transform: rotate(-4deg); font-size: 18px; flex: none; }
+
+/* thanh chắn trên ô camera và trang thiết bị */
+.barrier-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 2px dashed rgba(28, 25, 23, .2); }
+.bar { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 2px 8px; border: var(--bw) solid currentColor; border-radius: 12px; background: #fff; }
+.bar.ok { color: var(--ok); } .bar.hold { color: #9a5b00; background: var(--butter); } .bar.err { color: #fff; background: var(--red); border-color: var(--ink); } .bar.off { color: var(--off); }
+.bar.err .ic { color: #fff; }
+.dev .bar { justify-self: start; }
+.thumb.noimg { display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--ink-2); background: repeating-linear-gradient(45deg, #efe6da 0 6px, #e6dccf 6px 12px); text-align: center; line-height: 1.1; }
+.noimg.big { display: grid; place-items: center; min-height: 160px; padding: 16px; border: var(--bw) dashed var(--ink-3); border-radius: 4px; color: var(--ink-2); font-weight: 600; text-align: center; background: repeating-linear-gradient(45deg, #efe6da 0 10px, #e6dccf 10px 20px); }
 
 /* ---- khối chung: khung truyện ---- */
 .card { position: relative; background: var(--card); border: var(--bw) solid var(--ink); border-radius: 8px; box-shadow: var(--shadow); }
@@ -184,6 +204,7 @@ input:focus, select:focus { outline: none; background: #fffdf2; box-shadow: 2px 
 .ticket .tbody { display: grid; gap: 6px; align-content: center; justify-items: start; padding: 12px 16px 12px 18px; min-width: 0; }
 .ticket .tbody .r { font-size: 13px; color: var(--ink-2); padding-right: 96px; }
 .stamp { position: absolute; right: 10px; bottom: 12px; padding: 2px 8px 0; font: 700 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: .02em; border: 2.5px solid currentColor; border-radius: 4px; transform: rotate(8deg); opacity: .88; background: rgba(255, 255, 255, .6); }
+.stamp.man { color: #2c5fb3; }
 .stamp.ok { color: var(--ok); } .stamp.hold { color: var(--red); } .stamp.err { color: var(--err); } .stamp.off { color: var(--off); }
 
 /* hai ô camera: khung truyện đánh số */
@@ -257,7 +278,7 @@ dl.kv dt { color: var(--ink-2); } dl.kv dd { margin: 0; font-variant-numeric: ta
 /* lịch sử dạng vé (chỉ hiện ở màn hình hẹp) */
 .hist-tickets { display: none; padding-top: 16px; }
 .stamp.big { top: 22px; right: 24px; bottom: auto; font-size: 18px; padding: 4px 12px 2px; }
-.dialog > h2 { padding-right: 140px; }
+.dialog.has-stamp > h2 { padding-right: 140px; }
 
 /* ---- hộp thoại ---- */
 .scrim { position: fixed; inset: 0; background: rgba(28, 25, 23, .45); display: grid; place-items: center; padding: 16px; z-index: 50; overflow-y: auto; }
@@ -298,7 +319,7 @@ dl.kv dt { color: var(--ink-2); } dl.kv dd { margin: 0; font-variant-numeric: ta
   .hist-table { display: none !important; }
 }
 @media (max-width: 560px) {
-  .dialog > h2 { padding-right: 0; margin-top: 24px; }
+  .dialog.has-stamp > h2 { padding-right: 0; margin-top: 24px; }
   .stamp.big { top: 12px; right: 12px; font-size: 14px; }
   .filters { grid-template-columns: 1fr 1fr; }
   .filters > div:last-child { grid-column: 1 / -1; }
