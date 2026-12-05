@@ -18,7 +18,7 @@ if not defined PYCMD (
   exit /b 1
 )
 
-%PYCMD% -c "import fastapi, uvicorn" >nul 2>nul
+%PYCMD% -c "import fastapi, uvicorn, multipart" >nul 2>nul
 if errorlevel 1 (
   echo Dang cai thu vien lan dau, doi mot chut...
   %PYCMD% -m pip install -r server\requirements.txt

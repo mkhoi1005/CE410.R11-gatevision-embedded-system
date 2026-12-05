@@ -28,9 +28,10 @@ webapp/
       tools/
         sim_node.py    giả lập nút ESP32-CAM, chạy thử khi chưa có phần cứng
         smoke_edge.py  tự kiểm tra 11 nhóm kịch bản, không cần model và không cần phần cứng
-  models/
-    plate_ncnn_model/          từ nhánh AI
-    plate_ocr.onnx             từ nhánh AI
+    models/
+      plate_ncnn_model/        từ nhánh AI
+      plate.onnx               từ nhánh AI (dự phòng)
+      plate_ocr.onnx           từ nhánh AI
   plate_ocr.py                 từ nhánh AI (gói plate_ocr_bundle), để import được
 ```
 
@@ -158,8 +159,8 @@ Toàn bộ tham số nằm ở `edge/config.py`, không có số nào viết c�
 ### Mô hình AI
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `GV_DET_MODEL` | `models/plate_ncnn_model` | thư mục NCNN của bộ phát hiện |
-| `GV_OCR_MODEL` | `models/plate_ocr.onnx` | mô hình đọc ký tự |
+| `GV_DET_MODEL` | `server/models/plate_ncnn_model` | thư mục NCNN của bộ phát hiện |
+| `GV_OCR_MODEL` | `server/models/plate_ocr.onnx` | mô hình đọc ký tự |
 | `GV_DET_H` / `GV_DET_W` | `320` / `480` | phải khớp `export_imgsz` lúc xuất model |
 | `GV_DET_CONF` | `0.60` | theo `conf_threshold` trong `model_info.json` |
 | `GV_OCR_VOTES` | `3` | số vị trí cắt dòng đem bỏ phiếu |
@@ -345,9 +346,9 @@ bộ OCR được đánh giá cùng, **không nên đổi**).
 
 ## 10. Cần làm khi lắp lên phần cứng thật
 
-1. Chép `plate_ncnn_model/` và `plate_ocr.onnx` từ nhánh AI vào `webapp/models/`, chép
-   `plate_ocr.py` vào chỗ Python import được.
-2. Cài trên Pi: `pip install ultralytics onnxruntime opencv-python-headless pigpio`,
+1. Chép `plate_ncnn_model/` và `plate_ocr.onnx` từ nhánh AI vào `webapp/server/models/`, chép
+   `plate_ocr.py` vào `webapp/` (hoặc chỗ Python import được).
+2. Cài trên Pi: `pip install -r requirements-pi.txt` (hoặc `pip install -r server/requirements.txt -r server/edge/requirements_edge.txt`),
    rồi `sudo systemctl enable --now pigpiod`.
 3. Đo `GV_PULSE_OPEN` / `GV_PULSE_CLOSE` trên servo thật — hai số mặc định chỉ là điểm bắt đầu.
 4. Chọn `GV_BARRIER_MODE` theo cơ cấu đã lắp, và `GV_C2_SOURCE` theo cách nối cảm biến.

@@ -13,9 +13,11 @@ tệp này nằm NGOÀI model: chọn box nào đem đi đọc, đọc bao nhiê
 
 Hàm read()/read_frames() CHẠY TRONG LUỒNG RIÊNG, không gọi trực tiếp từ vòng lặp sự kiện.
 """
+import sys
 import time
 from collections import Counter
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -23,6 +25,15 @@ import numpy as np
 from . import config
 
 _log = print
+
+
+def _ensure_plate_ocr_path():
+    """Đảm bảo tìm thấy webapp/plate_ocr.py ngay cả khi chạy server từ thư mục khác."""
+    if "plate_ocr" in sys.modules:
+        return
+    webapp_dir = str(Path(__file__).resolve().parents[2])
+    if webapp_dir not in sys.path:
+        sys.path.insert(0, webapp_dir)
 
 
 @dataclass
@@ -54,6 +65,7 @@ class Recognizer:
             return
         t = time.perf_counter()
         from ultralytics import YOLO
+        _ensure_plate_ocr_path()
         from plate_ocr import OnnxOCR
 
         det_path, ocr_path = config.det_model(), config.ocr_model()
@@ -97,6 +109,7 @@ class Recognizer:
 
     # ------------------------------------------------------------ bước 4 + 5 trên một box
     def _read_box(self, img_bgr, box, det_conf) -> Reading:
+        _ensure_plate_ocr_path()
         from plate_ocr import CROP_MARGIN
         out = Reading(box=box, det_conf=det_conf)
         out.crop = self._crop(img_bgr, box, CROP_MARGIN)

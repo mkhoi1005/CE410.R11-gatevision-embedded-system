@@ -54,3 +54,9 @@ secrets.h
 
 # Gói nén sinh ra khi đóng gói
 *.zip
+
+# Model triển khai đã xuất (< 10 MB) dùng trực tiếp trên Raspberry Pi 4
+!webapp/server/models/
+!webapp/server/models/plate_ncnn_model/
+!webapp/server/models/*.onnx
+!webapp/server/models/plate_ncnn_model/*.bin
