@@ -60,3 +60,10 @@ secrets.h
 !webapp/server/models/plate_ncnn_model/
 !webapp/server/models/*.onnx
 !webapp/server/models/plate_ncnn_model/*.bin
+
+# Bộ ảnh mẫu nhỏ (< 2 MB) phục vụ kiểm thử Web + AI trên GitHub
+!tests_web_ai/images/
+!tests_web_ai/images/**
+!tests_web_ai/images/**/*.jpg
+!tests_web_ai/images/**/*.jpeg
+!tests_web_ai/images/**/*.png
