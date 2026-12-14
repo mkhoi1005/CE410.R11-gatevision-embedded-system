@@ -966,6 +966,13 @@ def main(argv=None) -> int:
 
         _, raw_cfg, _ = cli.req_raw("GET", "/js/config.js")
         dev_mode = b"DEV_TOOLS:true" in raw_cfg
+        if dev_mode:
+            # Xoá dữ liệu của lần chạy trước (xe còn trong bãi -> DUPLICATE_IN giả) để chạy lại nhiều lần vẫn sạch
+            cli.json_req("POST", "/dev/sim/reset")
+            time.sleep(0.3)
+        else:
+            print("CẢNH BÁO: server không ở chế độ GV_DEV=1 nên không xoá được dữ liệu cũ; "
+                  "xe còn trong bãi từ lần chạy trước sẽ bị DUPLICATE_IN.", flush=True)
 
         veh_res, roundtrips, groups = run_roundtrip_all_images(cli, Path(a.images))
         rows_veh = _read_timing_rows(timing_path)
