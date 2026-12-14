@@ -155,12 +155,15 @@ class Pipeline:
         t_ai = time.perf_counter()
 
         if not r.readable:
-            _log(f"[edge:{gate}] không đọc được ({r.decided_by}): {r.reason}")
+            # Không đọc được / không đồng thuận: plate=None -> nghiệp vụ trả HOLD, chắn KHÔNG mở.
+            _log(f"[edge:{gate}] không đọc được ({r.decided_by}): {r.reason} | các lần đọc: {r.votes}")
+        else:
+            _log(f"[edge:{gate}] đọc {r.frames_read} lần: {r.votes} -> {r.plate} ({r.decided_by})")
 
         # ---- bước 6: nghiệp vụ vào - ra (của phần web) ---------------------
         ev = logic.process_capture(
             gate,
-            r.plate,
+            r.plate if r.readable else None,
             r.conf if r.readable else None,
             make_images=images.saver(frame, r.crop, r.box),
             when=item["when"],

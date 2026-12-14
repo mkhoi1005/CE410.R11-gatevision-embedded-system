@@ -58,7 +58,22 @@ DET_MAX_BOXES = _i("GV_DET_MAX_BOXES", 2)      # số box tối đa đem đi OCR
 # đường đi không đổi, chỉ những lượt đang rơi vào "chưa rõ" mới có thêm cơ hội.
 MULTIFRAME = _b("GV_MULTIFRAME", "1")
 MAX_FRAMES = _i("GV_MAX_FRAMES", 3)
-VOTE_MIN_FRAMES = _i("GV_VOTE_MIN_FRAMES", 2)
+
+# ĐỌC NHIỀU LẦN CHO MỘT XE (bản 12/2026): mỗi lượt xe luôn đọc biển từ READS_MIN tới READS_MAX
+# lần rồi lấy đa số, thay cho "khung đầu đạt là mở ngay". Mỗi lần đọc là một cặp (khung, cách
+# xử lý ảnh biển): nắn thẳng / ảnh gốc / nới rộng vùng cắt / tăng tương phản... nên ngay cả khi
+# nút làn chỉ gửi MỘT khung vẫn có 3-5 phiếu độc lập. Khung trùng nhau được gộp lại, không tính
+# phiếu hai lần (lỗi cũ TC-16: gửi 3 khung giống nhau là "đồng thuận" giả).
+# Chỉ MỞ CHẮN khi: >= READ_MIN_AGREE lần đọc ra CÙNG một biển hợp lệ, chiếm quá nửa số lần đọc,
+# không có biển khác được >= 2 phiếu, và ít nhất một lần đọc trong nhóm đó qua đủ ba chốt chặn.
+# Không đạt -> plate = None -> nghiệp vụ trả HOLD/UNREADABLE -> KHÔNG cho qua.
+READS_MIN = max(_i("GV_READS_MIN", 3), 1)
+READS_MAX = max(_i("GV_READS_MAX", 5), READS_MIN)
+READ_MIN_AGREE = _i("GV_READ_MIN_AGREE", 3)
+VOTE_MIN_FRAMES = READ_MIN_AGREE          # tên cũ, giữ cho /esp32/status và công cụ thử
+
+# Nắn thẳng ảnh biển (server/edge/deskew.py) trước khi đưa vào OCR.
+DESKEW = _b("GV_DESKEW", "1")
 
 # ---------------------------------------------------------------- cơ cấu chắn
 # Hai kiểu lắp, chọn đúng kiểu đang có trên mô hình:

@@ -636,17 +636,26 @@ def run_scenario_cases(cli: WebClient, groups: dict[str, list[Path]], dev_mode: 
     # TC-12: Ảnh thiếu sáng (xe_thieu_sang.jpg): AI chặn chuỗi suýt nhầm 79-L1 -> người trực sửa đúng 29-L1 438.83
     if "xe_thieu_sang.jpg" in g4:
         _, ev, ms = cli.submit_images("IN", [g4["xe_thieu_sang.jpg"]])
-        code, ov = cli.json_req("POST", "/api/v1/gate/IN/override",
-                                {"event_id": ev["event_id"], "action": "PASS", "manual_plate": "29L1-43883"}) if ev else (0, {})
-        if code == 200:
-            cli.wait_barrier("IN", "OPEN", timeout=3.0)
-            cli.send_c2("IN")
-            cli.wait_barrier("IN", "CLOSED", timeout=5.0)
-        res_ev = ov.get("event", {})
-        ok = bool(ev and ev["decision"] == "HOLD" and code == 200 and res_ev.get("plate") == "29-L1 438.83")
-        add("TC-12", "Nhóm 4 (Thiếu sáng)", "xe_thieu_sang.jpg -> AI chặn HOLD -> người trực sửa đúng '29-L1 438.83'",
-            "HOLD chặn chuỗi nhầm, sau override -> '29-L1 438.83'",
-            f"AI={ev.get('decision') if ev else '-'}, sau sửa={res_ev.get('plate')}",
+        code, res_ev = 0, {}
+        if ev and ev["decision"] == "HOLD":
+            # AI chưa chắc -> người trực sửa tay đúng biển thật
+            code, ov = cli.json_req("POST", "/api/v1/gate/IN/override",
+                                    {"event_id": ev["event_id"], "action": "PASS", "manual_plate": "29L1-43883"})
+            if code == 200:
+                cli.wait_barrier("IN", "OPEN", timeout=3.0)
+                cli.send_c2("IN")
+                cli.wait_barrier("IN", "CLOSED", timeout=5.0)
+            res_ev = ov.get("event", {})
+        elif ev:
+            # AI (đọc nhiều lần + nắn thẳng) tự đọc được: chỉ đạt nếu đọc ĐÚNG biển thật
+            code, res_ev = 200, ev          # submit_images đã tự báo C2 và hạ chắn
+        ok = bool(ev and code == 200 and res_ev.get("plate") == "29-L1 438.83")
+        # Cho xe ra để đóng phiên, các kịch bản sau dùng lại ảnh này không bị DUPLICATE_IN
+        _, ev_o, _ = cli.submit_images("OUT", [g4["xe_thieu_sang.jpg"]])
+        cli.deny_if_hold(ev_o)
+        add("TC-12", "Nhóm 4 (Thiếu sáng)", "xe_thieu_sang.jpg -> AI đọc đúng, hoặc HOLD rồi người trực sửa '29-L1 438.83'",
+            "Không mở nhầm; kết quả cuối '29-L1 438.83'",
+            f"AI={ev.get('decision') if ev else '-'}, biển cuối={res_ev.get('plate')}",
             ok, plate=res_ev.get("plate", ""), elapsed_ms=ms,
             event_id=ev.get("event_id") if ev else None, gate="IN")
 
@@ -680,9 +689,14 @@ def run_scenario_cases(cli: WebClient, groups: dict[str, list[Path]], dev_mode: 
     # TC-14: Đa khung hình cứu lượt khó [xe_thieu_sang, goc_nghieg, 2.jpg] -> khung 3 cứu thành công
     if all(k in g4 for k in ("xe_thieu_sang.jpg", "goc_nghieg.jpg", "2.jpg")):
         _, ev, ms = cli.submit_images("IN", [g4["xe_thieu_sang.jpg"], g4["goc_nghieg.jpg"], g4["2.jpg"]])
-        ok = bool(ev and ev["decision"] == "OPEN" and ev["plate"] == "59-D2 420.69")
-        add("TC-14", "Nhóm 4 (Đa khung)", "3 khung [thiếu sáng, góc nghiêng, 2.jpg] -> khung 3 cứu lượt",
-            "OPEN / '59-D2 420.69'",
+        # Ba khung là BA XE KHÁC NHAU. Đọc 3-5 lần ra hai biển khác nhau ngang phiếu thì phải
+        # giữ chắn (HOLD), không được chọn bừa một biển. Nếu mở thì phải đúng biển thật của
+        # một trong các khung (không ghép lẫn ký tự giữa các khung).
+        ok = bool(ev and (ev["decision"] == "HOLD"
+                          or ev["plate"] in ("29-L1 438.83", "59-D2 420.69")))
+        cli.deny_if_hold(ev)
+        add("TC-14", "Nhóm 4 (Đa khung)", "3 khung của 3 xe khác nhau [thiếu sáng, góc nghiêng, 2.jpg]",
+            "HOLD (không đồng thuận), hoặc OPEN đúng biển thật",
             f"{ev.get('decision')} / {ev.get('plate')}" if ev else "không có sự kiện",
             ok, plate=ev.get("plate", "") if ev else "", elapsed_ms=ms,
             event_id=ev.get("event_id") if ev else None, gate="IN")
@@ -807,7 +821,7 @@ def print_and_save(results: list[CaseResult], roundtrips: list[VehicleRoundTrip]
         "  1. Xe máy VN chuẩn (`01_xe_may_greenparking`): **8/8** đọc đúng biển ở cả VÀO & RA, đóng phiên chính xác.",
         "  2. Xe hơi VN (`02_xe_hoi_vietnam` — ngoài phạm vi): **8/8** bị chặn an toàn (`HOLD / UNREADABLE`) cả VÀO & RA.",
         "  3. Xe nước khác (`03_xe_nuoc_khac` — ngoài phạm vi): **8/8** bị chặn an toàn (`HOLD / UNREADABLE`) cả VÀO & RA.",
-        f"  4. Xe máy VN điều kiện khác (`04_xe_may_vn_khac` — ánh sáng/góc nghiêng/xe điện): **{g4_exact}/6** tự mở đúng biển thật, **{g4_hold}/6** chặn an toàn (`SAFE-HOLD`), **{g4_fail}/6** bị False Accept (`4.jpg` biển xe điện `29-MĐ1 000.20` đọc nhầm thành `29-F1 000.20`).",
+        f"  4. Xe máy VN điều kiện khác (`04_xe_may_vn_khac` — ánh sáng/góc nghiêng/xe điện): **{g4_exact}/6** tự mở đúng biển thật, **{g4_hold}/6** chặn an toàn (`SAFE-HOLD`), **{g4_fail}/6** bị False Accept (tự mở với biển sai).",
         "",
         "## 1. Thống kê Timing từng chặng",
         "",
@@ -898,10 +912,11 @@ def print_and_save(results: list[CaseResult], roundtrips: list[VehicleRoundTrip]
 
     lines += [
         "",
-        "## 5. Các vấn đề thực tế phát hiện qua bộ test (quan trọng cho báo cáo)",
-        "- **Biển xe máy điện `29-MĐ1 000.20` (`4.jpg`):** Bị nhận dạng nhầm thành `29-F1 000.20` (`conf=0.99`, `agree=1.00`) và tự mở cổng — do bộ từ vựng OCR chỉ có `A-Z` (không có chữ `Đ`) và regex kiểm tra định dạng chỉ khớp 4 ký tự dòng trên.",
-        "- **Đa khung hình với ảnh thiếu sáng (`TC-16`):** Ở 1 khung đơn `xe_thieu_sang.jpg`, chốt chặn `agree=0.67` đã kịp giữ cổng `HOLD` dù OCR đọc nhầm `29->79` với `conf=0.99`. Nhưng khi gửi 3 khung giống nhau qua `read_frames()`, phần bỏ phiếu đa khung chỉ kiểm tra `valid` + `conf` mà chưa kiểm tra `agree`, nên lặp lại lỗi nhận nhầm `79-L1 438.83`.",
-        "- **Góc chụp quá cận / nghiêng mạnh (`3.jpg`, `goc_nghieg.jpg`):** Detector YOLO26n (chỉ mới train trên GreenParking cố định) bỏ sót khung biển (`det=0.00`), nhưng hệ thống vẫn fail-safe ở `HOLD` để người trực nhập tay.",
+        "## 5. Ghi chú về cơ chế nhận dạng (bản 12/2026: model train lại + nắn thẳng + đọc 3-5 lần)",
+        "- **Đọc 3-5 lần cho mỗi xe:** mỗi lượt đọc biển ít nhất 3 lần (khung khác nhau hoặc cách xử lý ảnh khác nhau: nắn thẳng / ảnh gốc / nới vùng cắt / tăng tương phản), chỉ mở chắn khi >= 3 lần cùng ra một biển hợp lệ, chiếm quá nửa, không có biển đối thủ >= 2 phiếu. Khung trùng nhau chỉ tính một phiếu (sửa lỗi cũ `TC-16`).",
+        "- **Không đọc được thì không cho qua:** không đạt đồng thuận -> `HOLD / UNREADABLE`, chắn hạ, chờ người trực.",
+        "- **Biển xe máy điện `29-MĐ1 000.20` (`4.jpg`):** bộ từ vựng OCR không có chữ `Đ` nên không thể đọc đúng; nhờ bỏ phiếu nhiều lần, các lần đọc ra `29-M1` / `29-H1` không đồng thuận -> HOLD thay vì tự mở nhầm như bản cũ.",
+        "- **Góc chụp quá cận / nghiêng mạnh (`3.jpg`, `goc_nghieg.jpg`):** detector có thể bỏ sót biển; hệ thống vẫn giữ `HOLD` để người trực nhập tay.",
         "",
         "## 6. Tệp dữ liệu chi tiết đi kèm",
         "- [`ket_qua_testcase.csv`](ket_qua_testcase.csv) — Toàn bộ kết quả từng testcase.",

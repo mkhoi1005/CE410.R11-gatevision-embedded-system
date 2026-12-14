@@ -227,6 +227,8 @@ async def status(x_node_token: str = Header(default="")):
                    "ocr_agree": config.OCR_MIN_AGREE},
         "nhieu_khung": {"bat": config.MULTIFRAME, "toi_da": config.MAX_FRAMES,
                         "can_bao_nhieu_khung_dong_thuan": config.VOTE_MIN_FRAMES},
+        "doc_nhieu_lan": {"toi_thieu": config.READS_MIN, "toi_da": config.READS_MAX,
+                          "can_dong_thuan": config.READ_MIN_AGREE, "nan_thang": config.DESKEW},
         "chon_box": {"thu_tu": config.DET_PICK, "so_box_toi_da": config.DET_MAX_BOXES},
         "hang_doi": {g: q.qsize() for g, q in pipeline.queues.items()},
         "thanh_chan": {g: ("MỞ" if b.is_open else "HẠ") for g, b in barrier.all_().items()},

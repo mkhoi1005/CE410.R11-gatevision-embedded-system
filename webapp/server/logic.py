@@ -153,7 +153,8 @@ def process_capture(gate: str, plate, conf, *, make_images, when=None, silent=Fa
     when = when or db.now_utc()
     t = db.iso(when)
     dev = db.one("SELECT * FROM devices WHERE gate=?", (gate,))
-    readable = bool(plate) and conf is not None and conf >= config.MIN_CONF
+    # Không đọc được biển (rỗng, chuỗi sai khuôn, độ tin cậy thấp) -> HOLD, KHÔNG cho qua.
+    readable = bool(plate) and valid_plate(plate) and conf is not None and conf >= config.MIN_CONF
     read = fmt_plate(plate) if readable else None
     status, decision, msg, sid, fuzzy = "OK", "OPEN", "", None, []
     with db.conn:

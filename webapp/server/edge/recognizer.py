@@ -2,17 +2,18 @@
 
 Gồm đúng bước 3, 4 và 5 của pipeline sáu bước trong báo cáo W3-4:
   3. phát hiện vùng biển số   - YOLO26n xuất NCNN
-  4. đọc ký tự               - CRNN+CTC xuất ONNX (plate_ocr.OnnxOCR)
-  5. hậu xử lý và kiểm tra hợp lệ - plate_ocr.format_plate + ba chốt chặn, và bỏ phiếu
-     giữa các khung ở read_frames()
+  4. đọc ký tự               - CRNN+CTC xuất ONNX (plate_ocr.OnnxOCR), ảnh biển được NẮN THẲNG
+                               trước (server/edge/deskew.py)
+  5. hậu xử lý và kiểm tra hợp lệ - plate_ocr.format_plate + ba chốt chặn, và ĐỌC 3-5 LẦN
+     cho mỗi xe rồi lấy đa số ở read_frames()
 
 Model nạp một lần khi khởi động, không nạp lại mỗi lượt xe (đúng băng ③ của Hình 3).
-KHÔNG đụng gì tới model và tiền xử lý: vẫn gọi plate_ocr.OnnxOCR với đúng CROP_MARGIN = 0,06
-mà bộ OCR được đánh giá cùng, không nắn thẳng, không đổi kích thước đầu vào. Mọi thứ trong
-tệp này nằm NGOÀI model: chọn box nào đem đi đọc, đọc bao nhiêu khung, và xử lý kết quả.
+Không đổi model: vẫn gọi plate_ocr.OnnxOCR với đầu vào như lúc huấn luyện. Những gì tệp này
+thêm đều nằm NGOÀI model: nắn ảnh biển, chọn box nào đem đi đọc, đọc bao nhiêu lần, bỏ phiếu.
 
 Hàm read()/read_frames() CHẠY TRONG LUỒNG RIÊNG, không gọi trực tiếp từ vòng lặp sự kiện.
 """
+import hashlib
 import sys
 import time
 from collections import Counter
@@ -23,8 +24,19 @@ import cv2
 import numpy as np
 
 from . import config
+from .deskew import deskew_plate, enhance_contrast
 
 _log = print
+
+# Các cách xử lý ảnh biển cho từng lần đọc. Lần đọc thứ k của cùng một khung dùng VARIANTS[k].
+# (tên, nới vùng cắt, nắn thẳng, tăng tương phản)
+VARIANTS = [
+    ("nan_thang", 0.06, True, False),
+    ("anh_goc", 0.06, False, False),
+    ("nan_thang_rong", 0.10, True, False),
+    ("nan_thang_clahe", 0.06, True, True),
+    ("anh_goc_rong", 0.10, False, False),
+]
 
 
 def _ensure_plate_ocr_path():
@@ -42,16 +54,20 @@ class Reading:
     text: str = ""                    # chuỗi đọc được, giữ cả khi trượt (để bỏ phiếu và để người trực xem)
     conf: float = 0.0                 # độ tin cậy OCR
     det_conf: float = 0.0             # độ tin cậy của bộ phát hiện
-    agree: float = 0.0                # độ đồng thuận giữa 3 phiếu cắt dòng trong MỘT khung
+    agree: float = 0.0                # độ đồng thuận giữa 3 phiếu cắt dòng trong MỘT lần đọc
     valid: bool = False               # đúng khuôn biển Việt Nam
     readable: bool = False            # đã được nhận
     reason: str = ""                  # vì sao không đọc được
     box: tuple | None = None          # (x1, y1, x2, y2) trong ảnh gốc
-    crop: np.ndarray | None = None    # ảnh biển đã cắt, để lưu làm bằng chứng
-    frames_read: int = 0              # số khung đã thực sự đem đi nhận dạng
-    boxes_tried: int = 0              # số box đã thử trong khung thắng
-    decided_by: str = ""              # "1 khung" | "N khung đồng thuận"
-    ms: dict = field(default_factory=dict)   # thời gian từng chặng
+    crop: np.ndarray | None = None    # ảnh biển đã cắt (và nắn), để lưu làm bằng chứng
+    frames_read: int = 0              # số LẦN ĐỌC đã thực hiện cho lượt xe này
+    boxes_tried: int = 0              # số box đã thử trong lần đọc thắng
+    decided_by: str = ""              # vd "3/3 lần đọc đồng thuận"
+    variant: str = ""                 # cách xử lý ảnh của lần đọc này (VARIANTS)
+    deskew: dict = field(default_factory=dict)   # thông tin nắn thẳng
+    votes: list = field(default_factory=list)    # chuỗi đọc được ở từng lần (để ghi log)
+    ms: dict = field(default_factory=dict)       # thời gian từng chặng
+    cands: list | None = field(default=None, repr=False)   # box đã phát hiện, dùng lại giữa các lần đọc
 
 
 class Recognizer:
@@ -80,7 +96,8 @@ class Recognizer:
                           imgsz=config.DET_IMGSZ, conf=config.DET_CONF, device="cpu", verbose=False)
         self._ocr(np.zeros((112, 128, 3), np.uint8), votes=1)
         _log(f"[ai] đã nạp model trong {time.perf_counter() - t:.1f}s "
-             f"(det={det_path.name}, ocr={ocr_path.name}, imgsz={config.DET_IMGSZ}, conf={config.DET_CONF})")
+             f"(det={det_path.name}, ocr={ocr_path.name}, imgsz={config.DET_IMGSZ}, conf={config.DET_CONF}, "
+             f"đọc {config.READS_MIN}-{config.READS_MAX} lần/xe, nắn thẳng={'bật' if config.DESKEW else 'tắt'})")
 
     # ------------------------------------------------------------ cắt biển
     @staticmethod
@@ -108,11 +125,20 @@ class Recognizer:
         return [(tuple(float(v) for v in boxes[k]), float(confs[k])) for k in order]
 
     # ------------------------------------------------------------ bước 4 + 5 trên một box
-    def _read_box(self, img_bgr, box, det_conf) -> Reading:
-        _ensure_plate_ocr_path()
-        from plate_ocr import CROP_MARGIN
+    def _prepare(self, img_bgr, box, variant: int):
+        """Cắt vùng biển theo cách xử lý thứ `variant` và (nếu bật) nắn thẳng."""
+        name, margin, do_deskew, do_clahe = VARIANTS[variant % len(VARIANTS)]
+        crop = self._crop(img_bgr, box, margin)
+        info = {"method": "none"}
+        if crop.size and do_deskew and config.DESKEW:
+            crop, info = deskew_plate(crop)
+        if crop.size and do_clahe:
+            crop = enhance_contrast(crop)
+        return crop, name, info
+
+    def _read_box(self, img_bgr, box, det_conf, variant: int = 0) -> Reading:
         out = Reading(box=box, det_conf=det_conf)
-        out.crop = self._crop(img_bgr, box, CROP_MARGIN)
+        out.crop, out.variant, out.deskew = self._prepare(img_bgr, box, variant)
         if out.crop.size == 0:
             out.reason = "vùng biển số cắt ra rỗng"
             return out
@@ -137,27 +163,29 @@ class Recognizer:
             out.readable = True
         return out
 
-    # ------------------------------------------------------------ một khung
-    def read(self, img_bgr) -> Reading:
-        """Đọc MỘT khung ảnh. Chạy đồng bộ, tốn CPU - gọi qua asyncio.to_thread.
+    # ------------------------------------------------------------ một lần đọc
+    def read(self, img_bgr, variant: int = 0, cands=None) -> Reading:
+        """MỘT lần đọc trên MỘT khung. Chạy đồng bộ, tốn CPU - gọi qua asyncio.to_thread.
 
-        Thử lần lượt tối đa DET_MAX_BOXES box; box nào qua đủ ba chốt chặn thì lấy ngay.
-        Không box nào qua thì trả về box có độ tin cậy cao nhất, kèm lý do, để người trực xem.
+        `cands` là kết quả phát hiện đã có của khung này (để các lần đọc sau khỏi chạy lại
+        detector). Thử lần lượt tối đa DET_MAX_BOXES box; box nào qua đủ ba chốt chặn thì lấy
+        ngay. Không box nào qua thì trả về box có độ tin cậy cao nhất, kèm lý do.
         """
         self.load()
         t0 = time.perf_counter()
-        cands = self._detect(img_bgr)
+        if cands is None:
+            cands = self._detect(img_bgr)
         t1 = time.perf_counter()
         det_ms = round((t1 - t0) * 1000, 1)
 
         if not cands:
-            out = Reading(reason="không thấy biển số trong khung ảnh", frames_read=1)
+            out = Reading(reason="không thấy biển số trong khung ảnh", frames_read=1, cands=[])
             out.ms = {"detect": det_ms, "ocr": 0.0}
             return out
 
         best = None
         for i, (box, dc) in enumerate(cands[:max(config.DET_MAX_BOXES, 1)], start=1):
-            out = self._read_box(img_bgr, box, dc)
+            out = self._read_box(img_bgr, box, dc, variant)
             out.boxes_tried = i
             if out.readable:
                 best = out
@@ -165,71 +193,127 @@ class Recognizer:
             if best is None or out.conf > best.conf:
                 best = out
         best.frames_read = 1
+        best.cands = cands
         best.ms = {"detect": det_ms, "ocr": round((time.perf_counter() - t1) * 1000, 1)}
         return best
 
-    # ------------------------------------------------------------ nhiều khung
+    # ------------------------------------------------------------ 3-5 lần đọc cho một xe
     def read_frames(self, frames) -> tuple[Reading, "np.ndarray"]:
-        """Bước 5, phần bỏ phiếu giữa các khung. Trả về (kết quả, khung đã quyết định).
+        """Đọc biển 3-5 lần cho MỘT lượt xe rồi lấy đa số. Trả về (kết quả, khung đã quyết định).
 
-        Nút làn gửi các khung với khung nét nhất đứng đầu. Quy tắc:
-          1. Đọc khung đầu. Qua đủ ba chốt chặn thì DỪNG - y hệt hành vi một khung.
-          2. Trượt thì đọc tiếp các khung còn lại.
-          3. Chỉ nhận khi có ≥ VOTE_MIN_FRAMES khung cho CÙNG một biển hợp lệ, và khung tốt
-             nhất trong nhóm đó đạt ngưỡng tin cậy.
+        Mỗi lần đọc là một cặp (khung, cách xử lý ảnh biển - xem VARIANTS). Khung giống hệt
+        nhau chỉ tính một lần. Mọi khung được đọc một lần trước, sau đó lần đọc kế tiếp ưu
+        tiên khung đã từng cho ra chuỗi hợp lệ, để
+        khung hỏng (xe khác, mờ, không có biển) không chiếm hết lượt đọc.
 
-        Nhờ bước 1, lượt nào hôm nay đã mở chắn thì đường đi không đổi. Nhờ bước 3, điều kiện
-        nhận ở nhánh nhiều khung NGẶT HƠN một khung đơn (phải hai khung độc lập đồng thuận),
-        nên tỉ lệ ghép nhầm không tăng - chỉ giảm số lượt phải gọi người trực.
+        Dừng sớm khi đã đọc đủ READS_MIN lần và có kết luận, hoặc khi chắc chắn không thể đạt
+        đồng thuận nữa. Không đạt đồng thuận -> trả về kết quả KHÔNG nhận (plate=None), nghiệp vụ
+        sẽ giữ chắn (HOLD/UNREADABLE) chờ người trực, tức là KHÔNG cho xe qua.
         """
         frames = [f for f in frames if f is not None][:max(config.MAX_FRAMES, 1)]
+        if not config.MULTIFRAME:
+            frames = frames[:1]
+        frames = _unique(frames)
         if not frames:
             return Reading(reason="không có khung ảnh nào giải mã được"), None
 
-        r0 = self.read(frames[0])
-        if r0.readable or not config.MULTIFRAME or len(frames) == 1:
-            r0.decided_by = "1 khung"
-            return r0, frames[0]
+        n_frames = len(frames)
+        cands: list = [None] * n_frames        # kết quả phát hiện đã có của từng khung
+        n_reads = [0] * n_frames               # số lần đã đọc trên từng khung
+        promising = [False] * n_frames         # khung đã từng đọc ra chuỗi đúng khuôn
+        dead = [False] * n_frames              # khung không có biển / đã dùng hết cách xử lý
+        reads: list[tuple[int, Reading]] = []
 
-        reads = [r0]
-        for f in frames[1:]:
-            r = self.read(f)
-            reads.append(r)
-            if r.readable:
-                # Một khung sau tự mình qua đủ ba chốt chặn: nhận luôn, không cần bỏ phiếu.
-                r.decided_by = f"khung thứ {len(reads)}"
-                r.frames_read = len(reads)
-                r.ms = _sum_ms(reads)
-                return r, f
+        while len(reads) < config.READS_MAX:
+            live = [i for i in range(n_frames) if not dead[i]]
+            if not live:
+                break
+            # mỗi khung được đọc ít nhất một lần trước; sau đó ưu tiên khung đã ra chuỗi hợp lệ
+            i = min(live, key=lambda k: (0 if n_reads[k] == 0 else (1 if promising[k] else 2),
+                                         n_reads[k], k))
+            r = self.read(frames[i], variant=n_reads[i], cands=cands[i])
+            if cands[i] is None:
+                cands[i] = r.cands
+            n_reads[i] += 1
+            reads.append((i, r))
+            if r.valid and r.text:
+                promising[i] = True
+            if not r.cands or n_reads[i] >= len(VARIANTS):
+                dead[i] = True
 
-        # Không khung nào tự qua được -> bỏ phiếu giữa các khung
-        pairs = [(i, r) for i, r in enumerate(reads) if r.valid and r.text]
-        winner, used, note = None, None, ""
-        if pairs:
-            text, n = Counter(r.text for _, r in pairs).most_common(1)[0]
-            if n >= config.VOTE_MIN_FRAMES:
-                i, cand = max(((i, r) for i, r in pairs if r.text == text), key=lambda p: p[1].conf)
-                if cand.conf >= config.OCR_MIN_CONF:
-                    cand.plate, cand.readable, cand.reason = text, True, ""
-                    cand.decided_by = f"{n} khung đồng thuận"
-                    winner, used = cand, frames[i]
-                else:
-                    note = (f"{n} khung đồng thuận ở {text!r} nhưng độ tin cậy cao nhất "
-                            f"{cand.conf:.2f} vẫn dưới ngưỡng {config.OCR_MIN_CONF:.2f}")
-            else:
-                texts = sorted({r.text for _, r in pairs})
-                note = "các khung đọc ra kết quả khác nhau: " + ", ".join(repr(t) for t in texts)
+            if len(reads) >= config.READS_MIN:
+                verdict = _decide([x for _, x in reads], config.READS_MAX - len(reads))
+                if verdict is not None:
+                    break
 
-        if winner is None:
-            winner = max(reads, key=lambda r: r.conf)
-            used = frames[reads.index(winner)]
-            if note:
-                winner.reason = note
-            winner.decided_by = f"{len(reads)} khung, không khung nào đạt"
+        rs = [x for _, x in reads]
+        win = _decide(rs, 0, final=True)
+        votes = [x.text or "-" for x in rs]
+        if win is not None and win[0] == "accept":
+            _, text, group = win
+            best = max(group, key=lambda x: (x.agree, x.conf))
+            idx = next(i for i, x in reads if x is best)
+            best.plate, best.readable, best.reason = text, True, ""
+            best.conf = float(np.mean([x.conf for x in group]))
+            best.decided_by = f"{len(group)}/{len(rs)} lần đọc đồng thuận"
+        else:
+            best = max(rs, key=lambda x: (x.valid, x.conf))
+            idx = next(i for i, x in reads if x is best)
+            best.plate, best.readable = None, False
+            best.reason = (win[1] if win else "") or best.reason or "không đọc được biển số"
+            best.decided_by = f"{len(rs)} lần đọc, không đồng thuận"
+        best.frames_read = len(rs)
+        best.votes = votes
+        best.ms = _sum_ms(rs)
+        return best, frames[idx]
 
-        winner.frames_read = len(reads)
-        winner.ms = _sum_ms(reads)
-        return winner, used
+
+def _decide(reads, remaining: int, final: bool = False):
+    """Bỏ phiếu giữa các lần đọc.
+
+    Trả về ("accept", biển, nhóm_lần_đọc), ("reject", lý_do) khi đã có kết luận, hoặc None
+    khi cần đọc thêm (chỉ khi final=False).
+    """
+    need = config.READ_MIN_AGREE
+    votes = [r for r in reads if r.valid and r.text]
+    cnt = Counter(r.text for r in votes)
+    if cnt:
+        text, n = cnt.most_common(1)[0]
+        rival = max((c for t, c in cnt.items() if t != text), default=0)
+    else:
+        text, n, rival = "", 0, 0
+    total = len(reads)
+
+    if n >= need and n * 2 > total and rival <= 1:
+        group = [r for r in votes if r.text == text]
+        if max(r.conf for r in group) < config.OCR_MIN_CONF:
+            return ("reject", f"{n} lần đọc ra {text!r} nhưng độ tin cậy dưới ngưỡng {config.OCR_MIN_CONF:.2f}")
+        if not any(r.readable for r in group):
+            return ("reject", f"{n} lần đọc ra {text!r} nhưng không lần nào qua đủ ba chốt chặn")
+        return ("accept", text, group)
+
+    # Đọc thêm cũng không thể đạt -> kết luận luôn, khỏi tốn CPU
+    best_possible = n + remaining
+    impossible = best_possible < need or (rival >= 2) or (n + remaining) * 2 <= total + remaining
+    if final or impossible:
+        if not cnt:
+            return ("reject", f"{total} lần đọc không lần nào ra chuỗi đúng khuôn biển Việt Nam")
+        if len(cnt) > 1:
+            return ("reject", "các lần đọc ra kết quả khác nhau: " +
+                    ", ".join(f"{t!r}x{c}" for t, c in cnt.most_common()))
+        return ("reject", f"chỉ {n}/{total} lần đọc ra {text!r}, cần ít nhất {need}")
+    return None
+
+
+def _unique(frames):
+    """Bỏ khung trùng (cùng nội dung điểm ảnh): khung lặp lại không phải phiếu độc lập."""
+    seen, out = set(), []
+    for f in frames:
+        h = hashlib.blake2b(np.ascontiguousarray(f).tobytes(), digest_size=16).digest()
+        if h not in seen:
+            seen.add(h)
+            out.append(f)
+    return out
 
 
 def _sum_ms(reads) -> dict:

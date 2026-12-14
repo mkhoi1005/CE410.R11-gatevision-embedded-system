@@ -62,10 +62,10 @@ def _script(img):
     return int(round((a - 20) / 40)), int(round((b - 20) / 8))
 
 
-def fake_read(self, img):
-    """Thay cho Recognizer.read (đọc MỘT khung). read_frames vẫn là mã thật."""
+def fake_read(self, img, variant=0, cands=None):
+    """Thay cho Recognizer.read (MỘT lần đọc trên MỘT khung). read_frames (đọc 3-5 lần + bỏ phiếu) vẫn là mã thật."""
     code, idx = _script(img)
-    r = Reading(frames_read=1, boxes_tried=1)
+    r = Reading(frames_read=1, boxes_tried=1, cands=[((40.0, 60.0, 300.0, 160.0), 0.93)])
     r.ms = {"detect": 41.0, "ocr": 88.0}
     r.det_conf, r.box = 0.93, (40.0, 60.0, 300.0, 160.0)
     r.crop = img[60:160, 40:300]
@@ -80,7 +80,8 @@ def fake_read(self, img):
         r.conf, r.valid, r.text, r.agree = 0.85, True, ALT, 0.67
         r.reason = "ba phiếu cắt dòng không thống nhất (agree=0.67)"
     elif code == 4:                    # đọc được nhưng chậm, để thử ACK-sau-khi-ghi-đĩa
-        time.sleep(1.2)
+        if variant == 0:
+            time.sleep(1.2)
         r.conf, r.valid, r.agree = 0.90, True, 1.0
         r.plate = r.text = PLATE
         r.readable = True
@@ -272,10 +273,13 @@ with TestClient(app) as c:
     _, ev = run_pass(c, "OUT", 2)                 # MỘT khung, trượt chốt agree
     check("một khung trượt agree -> HOLD", ev and ev["decision"] == "HOLD",
           ev and f"{ev['status']}/{ev['decision']}")
-    r, ev = run_pass(c, "IN", 2, 2, 1)            # BA khung: hai khung đọc ra cùng PLATE
+    r, ev = run_pass(c, "IN", 2, 2, 1)            # BA khung, hai khung GIỐNG HỆT nhau
     check("gửi 3 khung, server nhận đủ", r.json().get("frames") == 3, str(r.json()))
+    check("khung trùng không được tính hai phiếu -> HOLD", ev and ev["decision"] == "HOLD",
+          ev and f"{ev['status']}/{ev['decision']}")
+    r, ev = run_pass(c, "IN", 2, 0, 1)            # khung khác nhau, có khung qua đủ ba chốt chặn
     if econf.MULTIFRAME:
-        check("hai khung đồng thuận -> được nhận", ev and ev["plate"] == PLATE, ev and ev["plate"])
+        check("nhiều lần đọc đồng thuận -> được nhận", ev and ev["plate"] == PLATE, ev and ev["plate"])
         check("và mở chắn", ev and ev["decision"] == "OPEN",
               ev and f"{ev['status']}/{ev['decision']}")
     else:
