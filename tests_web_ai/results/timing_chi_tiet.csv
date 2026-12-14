@@ -1,0 +1,74 @@
+﻿Ma,Nhom,Ten_Test,Cong,Event_ID,Bien_Doc,Quyet_Dinh,Trang_Thai,detect_ms,ocr_ms,nghiep_vu_ms,tong_tren_pi_ms,e2e_api_ms,det_conf,ocr_conf,agree,so_khung_doc,so_box_thu,quyet_dinh_boi
+VEH-01-IN,Xe máy VN (GreenParking),[VÀO] 0013_05647_b.jpg,IN,9,59-F1 167.11,OPEN,OK,42.2,80.1,7.6,6826.9,6942,0.934,0.988,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-01-OUT,Xe máy VN (GreenParking),[RA]  0013_05647_b.jpg,OUT,10,59-F1 167.11,OPEN,OK,28.6,62.8,6.7,110.0,137,0.934,0.988,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-02-IN,Xe máy VN (GreenParking),[VÀO] 0105_01594_b.jpg,IN,11,59-F1 492.71,OPEN,OK,27.6,39.8,5.9,88.4,137,0.934,0.976,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-02-OUT,Xe máy VN (GreenParking),[RA]  0105_01594_b.jpg,OUT,12,59-F1 492.71,OPEN,OK,24.9,42.2,5.5,84.1,136,0.934,0.976,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-03-IN,Xe máy VN (GreenParking),[VÀO] 0110_00060_b.jpg,IN,13,59-P1 332.02,OPEN,OK,24.1,53.3,6.2,98.6,136,0.935,0.998,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-03-OUT,Xe máy VN (GreenParking),[RA]  0110_00060_b.jpg,OUT,14,59-P1 332.02,OPEN,OK,26.0,55.1,5.2,98.7,138,0.935,0.998,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-04-IN,Xe máy VN (GreenParking),[VÀO] 0124_00806_b.jpg,IN,15,59-E1 641.41,OPEN,OK,27.1,57.3,5.8,105.1,154,0.937,0.975,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-04-OUT,Xe máy VN (GreenParking),[RA]  0124_00806_b.jpg,OUT,16,59-E1 641.41,OPEN,OK,24.7,55.8,6.0,99.8,137,0.937,0.975,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-05-IN,Xe máy VN (GreenParking),[VÀO] 0207_00521_b.jpg,IN,17,54-T1 2473,OPEN,OK,24.9,53.6,6.1,99.4,136,0.938,0.990,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-05-OUT,Xe máy VN (GreenParking),[RA]  0207_00521_b.jpg,OUT,18,54-T1 2473,OPEN,OK,27.9,56.8,5.8,100.3,136,0.938,0.990,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-06-IN,Xe máy VN (GreenParking),[VÀO] 0218_00868_b.jpg,IN,19,59-L1 163.92,OPEN,OK,24.6,40.2,6.0,82.3,122,0.937,0.977,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-06-OUT,Xe máy VN (GreenParking),[RA]  0218_00868_b.jpg,OUT,20,59-L1 163.92,OPEN,OK,25.6,38.1,6.1,82.9,137,0.937,0.977,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-07-IN,Xe máy VN (GreenParking),[VÀO] 0233_02235_b.jpg,IN,21,63-B1 409.91,OPEN,OK,28.3,42.3,5.8,86.4,138,0.938,0.986,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-07-OUT,Xe máy VN (GreenParking),[RA]  0233_02235_b.jpg,OUT,22,63-B1 409.91,OPEN,OK,27.7,41.5,6.0,89.5,138,0.938,0.986,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-08-IN,Xe máy VN (GreenParking),[VÀO] 0453_06799_b.jpg,IN,23,54-P4 8871,OPEN,OK,25.5,33.1,6.7,74.4,155,0.933,0.983,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-08-OUT,Xe máy VN (GreenParking),[RA]  0453_06799_b.jpg,OUT,24,54-P4 8871,OPEN,OK,25.6,41.3,5.8,87.6,137,0.933,0.983,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-09-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA2_00084_checkin_2020-10-26-10-0MoJoBpGu0I.jpg,IN,25,—,HOLD,UNREADABLE,28.7,0.0,4.8,45.0,136,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-09-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA2_00084_checkin_2020-10-26-10-0MoJoBpGu0I.jpg,OUT,26,—,HOLD,UNREADABLE,33.9,0.0,5.7,53.5,117,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-10-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA2_9986_checkin_2020-10-31-10-466RGaQRMDJW.jpg,IN,27,—,HOLD,UNREADABLE,33.0,0.0,5.9,51.8,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-10-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA2_9986_checkin_2020-10-31-10-466RGaQRMDJW.jpg,OUT,28,—,HOLD,UNREADABLE,34.2,0.0,6.3,54.7,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-11-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA5_36A04104_checkin_2020-10-26-7-36IUGGGAc99_.jpg,IN,29,—,HOLD,UNREADABLE,34.0,0.0,6.4,55.7,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-11-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA5_36A04104_checkin_2020-10-26-7-36IUGGGAc99_.jpg,OUT,30,—,HOLD,UNREADABLE,35.2,0.0,5.5,55.0,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-12-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA5_4253_checkin_2020-10-19-10-15xqmboLUNp4.jpg,IN,31,—,HOLD,UNREADABLE,36.0,0.0,6.1,55.1,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-12-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA5_4253_checkin_2020-10-19-10-15xqmboLUNp4.jpg,OUT,32,—,HOLD,UNREADABLE,35.6,0.0,5.7,56.3,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-13-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA5_62043_checkin_2020-10-29-10-0GtLNmj9gOe.jpg,IN,33,—,HOLD,UNREADABLE,34.9,0.0,6.9,55.6,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-13-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA5_62043_checkin_2020-10-29-10-0GtLNmj9gOe.jpg,OUT,34,—,HOLD,UNREADABLE,33.9,0.0,5.6,52.5,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-14-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA5_96308_checkin_2020-10-26-7-53Il4xrDtMMx.jpg,IN,35,—,HOLD,UNREADABLE,33.1,0.0,6.1,52.9,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-14-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA5_96308_checkin_2020-10-26-7-53Il4xrDtMMx.jpg,OUT,36,—,HOLD,UNREADABLE,36.0,0.0,6.4,57.3,118,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-15-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA7_09132_checkin_2020-10-24-9-49mnhyyjGDAv.jpg,IN,37,—,HOLD,UNREADABLE,33.4,0.0,5.8,51.9,117,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-15-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA7_09132_checkin_2020-10-24-9-49mnhyyjGDAv.jpg,OUT,38,—,HOLD,UNREADABLE,36.5,0.0,6.1,58.0,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-16-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA7_12327_checkin_2020-10-30-8-42nGbznL7VE0.jpg,IN,39,—,HOLD,UNREADABLE,34.6,0.0,6.6,55.8,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-16-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA7_12327_checkin_2020-10-30-8-42nGbznL7VE0.jpg,OUT,40,—,HOLD,UNREADABLE,33.1,0.0,6.5,52.3,117,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-17-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_ando.jpg,IN,41,—,HOLD,UNREADABLE,34.5,0.0,6.6,54.2,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-17-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_ando.jpg,OUT,42,—,HOLD,UNREADABLE,34.0,0.0,6.0,54.7,118,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-18-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_anh.jpg,IN,43,—,HOLD,UNREADABLE,34.5,0.0,6.7,54.4,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-18-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_anh.jpg,OUT,44,—,HOLD,UNREADABLE,33.9,0.0,5.8,52.1,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-19-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_indo.jpg,IN,45,—,HOLD,UNREADABLE,34.7,0.0,5.3,52.5,117,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-19-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_indo.jpg,OUT,46,—,HOLD,UNREADABLE,35.3,0.0,5.1,51.4,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-20-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_malaysia.jpg,IN,47,—,HOLD,UNREADABLE,37.2,76.7,8.5,134.8,222,0.794,0.697,0.33,4,1,"4 lần đọc, không đồng thuận"
+VEH-20-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_malaysia.jpg,OUT,48,—,HOLD,UNREADABLE,30.4,80.0,8.6,130.0,242,0.794,0.697,0.33,4,1,"4 lần đọc, không đồng thuận"
+VEH-21-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_My.jpg,IN,49,—,HOLD,UNREADABLE,32.8,0.0,3.6,55.9,157,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-21-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_My.jpg,OUT,50,—,HOLD,UNREADABLE,34.4,0.0,4.9,50.6,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-22-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_nhat.jpg,IN,51,—,HOLD,UNREADABLE,34.6,0.0,5.9,51.7,117,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-22-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_nhat.jpg,OUT,52,—,HOLD,UNREADABLE,36.4,0.0,5.7,55.1,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-23-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_SUV.jpg,IN,53,—,HOLD,UNREADABLE,37.0,0.0,6.2,60.0,117,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-23-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_SUV.jpg,OUT,54,—,HOLD,UNREADABLE,38.1,0.0,6.2,58.6,119,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-24-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_trung.jpg,IN,55,—,HOLD,UNREADABLE,33.3,0.0,6.4,53.9,117,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-24-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_trung.jpg,OUT,56,—,HOLD,UNREADABLE,35.4,0.0,5.9,54.8,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-25-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] 1.jpg,IN,57,60-B8 888.88,OPEN,OK,36.5,55.5,7.4,111.0,143,0.915,0.989,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-25-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  1.jpg,OUT,58,60-B8 888.88,OPEN,OK,25.9,37.4,5.5,83.7,154,0.915,0.989,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-26-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] 2.jpg,IN,59,59-D2 420.69,OPEN,OK,25.0,38.2,7.2,84.3,153,0.919,0.999,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-26-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  2.jpg,OUT,60,59-D2 420.69,OPEN,OK,25.2,40.7,6.4,86.3,138,0.919,0.999,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-27-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] 3.jpg,IN,61,—,HOLD,UNREADABLE,25.5,52.7,7.5,101.2,137,0.726,0.753,0.33,4,1,"4 lần đọc, không đồng thuận"
+VEH-27-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  3.jpg,OUT,62,—,HOLD,UNREADABLE,34.3,72.8,7.8,126.6,221,0.726,0.753,0.33,4,1,"4 lần đọc, không đồng thuận"
+VEH-28-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] 4.jpg,IN,63,—,HOLD,UNREADABLE,37.4,209.3,7.6,276.3,347,0.915,0.994,1.00,4,1,"4 lần đọc, không đồng thuận"
+VEH-28-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  4.jpg,OUT,64,—,HOLD,UNREADABLE,32.8,210.7,7.4,271.7,347,0.915,0.994,1.00,4,1,"4 lần đọc, không đồng thuận"
+VEH-29-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] goc_nghieg.jpg,IN,65,—,HOLD,UNREADABLE,32.2,0.0,4.5,59.8,133,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-29-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  goc_nghieg.jpg,OUT,66,—,HOLD,UNREADABLE,32.6,0.0,6.0,51.0,116,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+VEH-30-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] xe_thieu_sang.jpg,IN,67,29-L1 438.83,OPEN,OK,35.5,73.4,6.9,127.8,221,0.900,0.996,1.00,3,1,3/3 lần đọc đồng thuận
+VEH-30-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  xe_thieu_sang.jpg,OUT,68,29-L1 438.83,OPEN,OK,26.2,52.7,5.1,99.0,138,0.900,0.996,1.00,3,1,3/3 lần đọc đồng thuận
+TC-01,Nghiệp vụ chuẩn,Vào rồi Ra khớp phiên cùng biển xe máy,OUT,10,59-F1 167.11,,,29.4,63.0,6.6,118.6,290,0.934,0.988,1.00,3,1,3/3 lần đọc đồng thuận
+TC-02,Chặn lỗi nghiệp vụ,Biển đang trong bãi lại vào cổng IN (DUPLICATE_IN),IN,12,59-F1 492.71,,,31.4,49.5,6.2,104.3,281,0.934,0.976,1.00,3,1,3/3 lần đọc đồng thuận
+TC-03,Chặn lỗi nghiệp vụ,Xe chưa vào bãi đi ra cổng OUT (MISMATCH),OUT,13,59-P1 332.02,,,38.7,66.0,6.8,123.1,220,0.935,0.998,1.00,3,1,3/3 lần đọc đồng thuận
+TC-04,Xử lý thủ công,Xe hơi VN (HOLD) -> nhập tay '59X1-88888' và Cho qua,IN,14,59-X1 888.88,,,37.1,0.0,6.7,59.3,119,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+TC-05,Xử lý thủ công,Xe nước khác (HOLD) -> Cho qua để trống biển (UNKNOWN),IN,15,UNKNOWN-15,,,31.2,0.0,5.1,55.0,139,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+TC-06,Test lỗi (Negative),Nhập tay biển sai định dạng 'ABC' khi Cho qua,IN,16,,,,30.8,0.0,5.5,49.8,138,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+TC-07,Đa khung hình,"Gửi 3 khung [xe nước ngoài, xe máy rõ, xe máy rõ]",IN,17,59-E1 641.41,,,70.2,71.9,6.4,186.3,230,0.937,0.975,1.00,4,1,3/4 lần đọc đồng thuận
+TC-08,Đa khung hình,Gửi 3 khung toàn ảnh xe nước khác,IN,18,,,,101.7,0.0,8.1,139.3,251,0.000,0.000,0.00,3,0,"3 lần đọc, không đồng thuận"
+TC-12,Nhóm 4 (Thiếu sáng),"xe_thieu_sang.jpg -> AI đọc đúng, hoặc HOLD rồi người trực sửa '29-L1 438.83'",IN,21,29-L1 438.83,,,28.2,59.0,6.4,110.1,150,0.900,0.996,1.00,3,1,3/3 lần đọc đồng thuận
+TC-13,Nhóm 4 (Góc nghiêng),goc_nghieg.jpg vào/ra đều HOLD -> nhập tay vào & chọn phiên đóng ra,OUT,24,30-T4 1975,,,25.7,0.0,4.4,41.0,282,0.000,0.000,0.00,1,0,"1 lần đọc, không đồng thuận"
+TC-14,Nhóm 4 (Đa khung),"3 khung của 3 xe khác nhau [thiếu sáng, góc nghiêng, 2.jpg]",IN,25,,,,97.5,64.8,9.3,218.7,266,0.919,1.000,1.00,5,1,"5 lần đọc, không đồng thuận"
+TC-15,Nhóm 4 (Đa khung),3 khung 1.jpg (1 khung agree=0.67 bị giữ -> đa khung đồng thuận cứu),IN,26,60-B8 888.88,,,40.7,59.6,7.4,143.7,228,0.915,0.989,1.00,3,1,3/3 lần đọc đồng thuận
+TC-16,Nhóm 4 (Edge-case),3 khung xe_thieu_sang.jpg (kiểm tra bỏ phiếu đa khung có lặp lỗi 29->79 không),IN,27,29-L1 438.83,,,25.9,56.9,5.8,119.4,242,0.900,0.996,1.00,3,1,3/3 lần đọc đồng thuận

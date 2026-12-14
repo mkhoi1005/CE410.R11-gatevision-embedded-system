@@ -38,3 +38,32 @@ build/
 .pio/
 *.bin
 *.hex
+
+# Python test cache
+.pytest_cache/
+
+# SQLite chế độ WAL sinh thêm file phụ (*.db không bắt được)
+*.db-wal
+*.db-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Bí mật và cấu hình riêng từng máy (không bao giờ push)
+.env
+secrets.h
+
+# Gói nén sinh ra khi đóng gói
+*.zip
+
+# Model triển khai đã xuất (< 10 MB) dùng trực tiếp trên Raspberry Pi 4
+!webapp/server/models/
+!webapp/server/models/plate_ncnn_model/
+!webapp/server/models/*.onnx
+!webapp/server/models/plate_ncnn_model/*.bin
+
+# Bộ ảnh mẫu nhỏ (< 2 MB) phục vụ kiểm thử Web + AI trên GitHub
+!tests_web_ai/images/
+!tests_web_ai/images/**
+!tests_web_ai/images/**/*.jpg
+!tests_web_ai/images/**/*.jpeg
+!tests_web_ai/images/**/*.png

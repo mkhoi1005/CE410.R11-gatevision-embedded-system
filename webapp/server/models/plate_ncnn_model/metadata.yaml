@@ -1,0 +1,20 @@
+description: Ultralytics YOLO26n model trained on /kaggle/working/ds/data.yaml
+author: Ultralytics
+date: "2026-12-12T05:17:39.723904+00:00"
+version: "8.4.234"
+license: AGPL-3.0 License (https://ultralytics.com/license)
+docs: https://docs.ultralytics.com
+stride: 32
+task: detect
+head: Detect
+batch: 1
+imgsz:
+- 320
+- 480
+names:
+  0: plate
+args:
+  quantize: null
+  embed: null
+channels: 3
+end2end: false
