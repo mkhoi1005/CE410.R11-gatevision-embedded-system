@@ -182,7 +182,7 @@
 
   /* ---------- REST giả ---------- */
   const needUser = () => { if (!S.cur) fail(401, 'UNAUTHORIZED', 'Bạn cần đăng nhập.'); return S.cur; };
-  const validPlate = p => /^[0-9A-Z]{6,10}$/.test(norm(p));
+  const validPlate = p => P.valid(p);
 
   async function request(method, path, opt = {}) {
     await delay(100 + Math.random() * 120);

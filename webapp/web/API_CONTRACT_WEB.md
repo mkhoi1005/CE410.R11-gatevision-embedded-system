@@ -11,7 +11,7 @@ Chỉ thêm trường, không đổi trường cũ. Tiền tố `/api/v1`.
 - Lỗi: HTTP 4xx/5xx kèm `{"error": {"code": "STRING", "message": "tiếng Việt"}}`. [ĐỀ XUẤT]
 - Ảnh: đường dẫn tương đối dưới `/media/...`, cần đăng nhập, server chặn path traversal. Đuôi file tùy nguồn (ảnh thật `.jpg`, ảnh giả của chế độ thử `.svg`). [v2 mục 8]
 - Tài khoản có `must_change_password = true`: mọi endpoint trừ `/auth/*`, `GET /users/me`, `POST /users/me/password` trả 403 `PASSWORD_CHANGE_REQUIRED` cho đến khi đổi mật khẩu. [ĐỀ XUẤT]
-- Biển số: server trả theo đúng định dạng của module AI (`plate_ocr.format_plate`): dòng trên và dòng dưới cách nhau **một dấu cách**, ví dụ `"59-P1 664.80"` (xe máy, dòng dưới 5 số), `"51-AB 1234"` (dòng dưới 4 số). Biển người trực nhập tay được server chuẩn hóa về cùng dạng. So khớp luôn dùng dạng rút gọn (bỏ dấu cách, `-`, `.`), nên dữ liệu cũ dạng `59X1-12345` vẫn dùng được. Biển không xác định: `UNKNOWN-<event_id>`. [ĐỀ XUẤT, theo nhánh AI]
+- Biển số: server trả theo đúng định dạng của module AI (`plate_ocr.format_plate`): dòng trên và dòng dưới cách nhau **một dấu cách**, ví dụ `"59-P1 664.80"` (xe máy, dòng dưới 5 số), `"51-AB 1234"` (dòng dưới 4 số), `"29-MĐ1 000.20"` (xe máy điện, dòng trên 3 ký tự, chữ Đ hợp lệ khi nhập tay; 15/12/2026). Biển người trực nhập tay được server chuẩn hóa về cùng dạng. So khớp luôn dùng dạng rút gọn (bỏ dấu cách, `-`, `.`), nên dữ liệu cũ dạng `59X1-12345` vẫn dùng được. Biển không xác định: `UNKNOWN-<event_id>`. [ĐỀ XUẤT, theo nhánh AI]
 - Phân trang danh sách: `?limit=50&cursor=<id>`, trả `{"items": [...], "next_cursor": "..."|null}`. [ĐỀ XUẤT]
 
 ## Kiểu dữ liệu
@@ -68,7 +68,7 @@ Chỉ thêm trường, không đổi trường cũ. Tiền tố `/api/v1`.
  "state": "IDLE", "last_seen": "...", "online": true, "stream_url": "http://192.168.4.11:81/stream"}
 ```
 - Các trường `device_id, ip, rssi, uptime, state` lấy từ heartbeat. [v2 mục 6.1]
-- `stream_url`: địa chỉ ESP32 (mặc định) hoặc đường dẫn proxy trên Pi. [Q8]
+- `stream_url`: địa chỉ ESP32 (mặc định) hoặc đường dẫn proxy trên Pi. [Q8] `null` khi thiết bị không phát luồng (firmware hiện tại); web khi đó hiện `image_url` của lượt gần nhất.
 - `state`: một trong các trạng thái máy trạng thái ESP32 (`IDLE`, `DETECTED`, `CAPTURING`, `WAITING_SERVER`, `GATE_OPENING`, `GATE_OPEN`, `GATE_CLOSING`, `COOLDOWN`, `HOLD`, `ERROR_RETRY`, `OFFLINE`). [v2 mục 4]
 
 **Gate** (thanh chắn của một cổng) [ĐỀ XUẤT]

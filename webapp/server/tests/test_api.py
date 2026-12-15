@@ -389,3 +389,22 @@ def test_manual_open_refused_without_edge(tmp_path, monkeypatch):
         r = c.post("/api/v1/gate/IN/manual-open", json={"reason": "Xe ưu tiên"})
         assert r.status_code == 503 and r.json()["error"]["code"] == "BARRIER_UNAVAILABLE"
         assert len(c.get("/api/v1/events?limit=200").json()["items"]) == before   # không ghi lượt khi chắn không mở được
+
+
+# ---------- biển xe máy điện: chữ Đ, dòng trên 3 ký tự (15/12/2026) ----------
+def test_plate_electric_bike_manual_entry(c):
+    from server.logic import fmt_plate, valid_plate
+    assert fmt_plate("29-MĐ1 000.20") == fmt_plate("29mđ100020") == "29-MĐ1 000.20"
+    assert fmt_plate("59AA12345") == "59-AA 123.45" and fmt_plate("59-AA1 2345") == "59-AA1 2345"
+    assert fmt_plate("51A 123.45") == "51A 123.45" and fmt_plate("59X1-12345") == "59-X1 123.45"
+    assert valid_plate("29-MĐ1 000.20") and not valid_plate("29-M@1 000.20")
+    login(c)
+    ev = hold(c, "unreadable_in")       # AI chưa đọc được chữ Đ -> giữ lại, người trực nhập tay
+    r = c.post("/api/v1/gate/IN/override", json={"event_id": ev["event_id"], "action": "PASS", "manual_plate": "29-mđ1 000.20"})
+    assert r.status_code == 200, r.text
+    assert r.json()["event"]["resolution"]["manual_plate"] == "29-MĐ1 000.20"
+    s = c.get("/api/v1/sessions?status=IN&plate=29mđ1").json()["items"]
+    assert s and s[0]["plate"] == "29-MĐ1 000.20"
+    ev = hold(c, "unreadable_out")      # xe ra: chọn đúng phiên đó
+    r = c.post("/api/v1/gate/OUT/override", json={"event_id": ev["event_id"], "action": "PASS", "session_id": s[0]["id"]})
+    assert r.status_code == 200 and not c.get("/api/v1/sessions?status=IN&plate=29mđ1").json()["items"]

@@ -1,6 +1,6 @@
 # PROMPT NGỮ CẢNH PHẦN WEB: GATE VISION (dán vào đầu cuộc chat AI của bạn)
 
-Bản đồng bộ với web của Phúc ngày 02/12/2026 (bản 4, đã ghép lớp biên `server/edge` của Khoa). Nếu bản này cũ hơn `00_PROJECT_STATE.md` thì theo STATE.
+Bản đồng bộ với web của Phúc ngày 15/12/2026 (bản 5, theo nhánh tích hợp `dev`: lớp biên của Khoa + AI thật của Khôi). Nếu bản này cũ hơn `00_PROJECT_STATE.md` thì theo STATE.
 
 ---
 
@@ -30,7 +30,7 @@ Chế độ chạy: (a) `GV_DEV=1` trên server hoặc `USE_MOCK` trong trình d
 
 Tiền tố `/api/v1`. Thời gian ISO 8601 UTC. Lỗi: `{"error":{"code":"...","message":"tiếng Việt"}}`. Danh sách phân trang: `?limit=&cursor=` trả `{"items":[...],"next_cursor":...}`.
 
-- Biển số: đúng dạng module AI trả, dòng trên + dấu cách + dòng dưới, ví dụ `59-P1 664.80`; server chuẩn hóa biển nhập tay về dạng này (`logic.fmt_plate`); so khớp dùng dạng rút gọn.
+- Biển số: đúng dạng module AI trả, dòng trên + dấu cách + dòng dưới, ví dụ `59-P1 664.80`; dòng trên có thể 3 ký tự với chữ Đ (`29-MĐ1 000.20`, xe máy điện). Server chuẩn hóa biển nhập tay về dạng này (`logic.fmt_plate`, web dùng `web/js/plate.js` cùng luật); so khớp dùng dạng rút gọn. Sửa luật biển thì sửa cả hai chỗ.
 - Event: `event_id, time, gate (IN|OUT), device_id, plate, confidence, decision (OPEN|HOLD), status (OK|DUPLICATE_IN|MISMATCH|UNREADABLE|FUZZY|MANUAL), image_url, plate_image_url, session_id, fuzzy_candidates [{session_id, plate}], resolution (null | {action PASS|DENY|EXPIRED|MANUAL_OPEN, operator_id, operator_name, time, manual_plate, reason}), hold_expires_at`.
 - Session: `id, plate, time_in, image_in_url, confidence_in, time_out, image_out_url, confidence_out, status (IN|OUT), flagged` (`flagged` khi biển là `UNKNOWN-<event_id>`).
 - Alert: `id, type (DUPLICATE_IN|MISMATCH|UNREADABLE|FUZZY|DEVICE_OFFLINE|C2_TIMEOUT), event_id, device_id, time, status (OPEN|RESOLVED), message`.
@@ -50,7 +50,7 @@ Tiền tố `/api/v1`. Thời gian ISO 8601 UTC. Lỗi: `{"error":{"code":"...",
 - Mọi handler và dependency phải `async` (SQLite một kết nối dùng chung).
 - Khi có lượt chụp mới từ ESP32, server gọi `logic.process_capture(gate, plate, conf, make_images=..., hold_s=None)` trong `server/logic.py`. Hàm này lo toàn bộ quy tắc VÀO/RA, khớp biển gần giống (nhầm lẫn 0/O, 1/I, 8/B, 5/S), tạo cảnh báo, đẩy WebSocket. Đừng viết lại luật nghiệp vụ ở chỗ khác.
 - Heartbeat từ ESP32 phải cập nhật bảng thiết bị (`ip, rssi, uptime, state, last_seen`) và phát `device_status`. Quá 30 giây không heartbeat thì server tự coi là offline và tạo cảnh báo `DEVICE_OFFLINE`.
-- `stream_url` trong Device là nơi web lấy luồng camera (ESP32 trực tiếp hay proxy qua Pi chưa chốt, Q8).
+- `stream_url` trong Device là nơi web lấy luồng camera (ESP32 trực tiếp hay proxy qua Pi chưa chốt, Q8). Chưa có thì web hiện ảnh thật của lượt gần nhất (`image_url`), nên firmware không phát luồng vẫn dùng được.
 - Ảnh: lưu dưới `/media/events/<event_id>/full.jpg` và `plate.jpg`.
 - Lớp biên `server/edge` (Khoa) đã có endpoint ESP32: `POST /esp32/capture` (1-3 khung JPEG), `/esp32/event` (C1/C2), `/esp32/heartbeat`, `GET /esp32/command`, `/esp32/status`, header `X-Node-Token`; giả lập nút `python -m server.edge.tools.sim_node`. Chi tiết `server/edge/README_EDGE.md`. Firmware node_b đang gửi khác (`/api/v1/capture`, `X-Device-Key`, `node_b_out`), chưa chốt bên nào sửa.
 - Web đọc thanh chắn qua `server/gates.py`: đăng ký người nghe vào `edge.barrier.listeners`, đẩy `gate_status`, tự đóng cảnh báo `C2_TIMEOUT` khi chắn hạ; mở tay gọi đúng `pipeline._open_and_wait()` như lượt "Cho qua". Đừng điều khiển servo từ chỗ khác.
@@ -62,9 +62,10 @@ web/    index.html, css/app.css, js/{app,api,mock,plate,config,alpine.min}.js, f
         API_CONTRACT_WEB.md, README_WEB.md, DESIGN.md, PRODUCT.md,
         CHUC_NANG_VA_KIEM_CHUNG.md, PROMPT_WEB_CHO_NHOM.md
 server/ main.py, logic.py, gates.py, db.py, security.py, hub.py, media.py, config.py,
-        tests/test_api.py (28 bài), README_SERVER.md, requirements.txt
+        tests/test_api.py (29 bài), tests/test_barrier_lane.py (14 bài, Đức), README_SERVER.md, requirements.txt
+        models/ (YOLO26n NCNN/ONNX + CRNN ONNX, Khôi)
         edge/ (lớp biên trên Pi của Khoa: barrier, pipeline, recognizer, routes, tools/), README_EDGE.md
-chay_web.bat, chay_web_LAN.bat, chay_web.sh
+chay_web.bat, chay_web_LAN.bat, chay_web.sh, plate_ocr.py, requirements-pi.txt, requirements-dev.txt
 ```
 
 Chạy (Windows dùng `py`): `$env:GV_DEV="1"; py -m uvicorn server.main:app --port 8000`, mở http://localhost:8000. Cho máy khác trong LAN: `chay_web_LAN.bat` hoặc `HOST=0.0.0.0 bash chay_web.sh`. Sao lưu: chép thư mục `data/` khi server tắt. Kiểm thử: `py -m pytest server/tests -q`.

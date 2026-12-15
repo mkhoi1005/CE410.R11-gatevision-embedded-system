@@ -22,31 +22,47 @@ def norm(p) -> str:
     return re.sub(r"[\s.\-]", "", str(p or "").upper())
 
 
-_PLATE_RE = (
-    re.compile(r"(\d{2})([A-Z][A-Z0-9])(\d{4,5})"),   # xe máy: 59-P1 664.80, 51-AB 1234
-    re.compile(r"(\d{2})([A-Z])(\d{4,5})"),           # ô tô một chữ: 51A 123.45
+# Dòng trên = 2 số tỉnh + seri; dòng dưới = 4-5 số. Seri: 2 ký tự (59-P1, 51-AB) hoặc 3 ký tự kiểu
+# 2 chữ + 1 số của xe máy điện (29-MĐ1); 1 chữ là dạng ô tô (51A). Chữ Đ hợp lệ (OCR chưa đọc được Đ,
+# nhưng người trực phải nhập tay được).
+_L = "A-ZĐ"
+_PLATE_RE = (                                            # thử theo thứ tự khi không có dấu cách
+    (re.compile(rf"(\d{{2}})([{_L}][{_L}0-9])(\d{{4,5}})"), True),   # 59-P1 664.80, 51-AB 1234
+    (re.compile(rf"(\d{{2}})([{_L}]{{2}}\d)(\d{{4,5}})"), True),     # 29-MĐ1 000.20
+    (re.compile(rf"(\d{{2}})([{_L}])(\d{{4,5}})"), False),           # ô tô: 51A 123.45
 )
+_TOP_RE = re.compile(rf"(\d{{2}})([{_L}][{_L}0-9]?\d?)")
+
+
+def _join(a, b, c, moto):
+    bot = c[:3] + "." + c[3:] if len(c) == 5 else c
+    return f"{a}-{b} {bot}" if moto else f"{a}{b} {bot}"
 
 
 def fmt_plate(p):
     """Đưa biển về đúng dạng module AI trả (plate_ocr.format_plate): dòng trên, dấu cách, dòng dưới.
-    Dạng cũ "59X1-12345" thành "59-X1 123.45". Không nhận ra khuôn thì giữ nguyên (viết hoa)."""
+    Người gõ có dấu cách giữa hai dòng thì giữ đúng chỗ tách ("29-MĐ1 000.20"); gõ liền thì đoán theo
+    _PLATE_RE. Dạng cũ "59X1-12345" thành "59-X1 123.45". Không nhận ra khuôn thì giữ nguyên (viết hoa)."""
     if not p:
         return p
-    n = norm(p)
+    raw = " ".join(str(p).strip().upper().split())
+    n = norm(raw)
     if n.startswith("UNKNOWN"):
-        return str(p).strip().upper()
-    for i, rx in enumerate(_PLATE_RE):
+        return raw
+    parts = raw.split(" ")
+    if len(parts) == 2:
+        t, c = _TOP_RE.fullmatch(norm(parts[0])), norm(parts[1])
+        if t and re.fullmatch(r"\d{4,5}", c):
+            return _join(t.group(1), t.group(2), c, len(t.group(2)) > 1)
+    for rx, moto in _PLATE_RE:
         m = rx.fullmatch(n)
         if m:
-            a, b, c = m.groups()
-            bot = c[:3] + "." + c[3:] if len(c) == 5 else c
-            return f"{a}-{b} {bot}" if i == 0 else f"{a}{b} {bot}"
-    return str(p).strip().upper()
+            return _join(*m.groups(), moto)
+    return raw
 
 
 def valid_plate(p) -> bool:
-    return bool(re.fullmatch(r"[0-9A-Z]{6,10}", norm(p)))
+    return bool(re.fullmatch(r"[0-9A-ZĐ]{6,10}", norm(p)))
 
 
 # ---------- chuyển hàng DB thành JSON theo hợp đồng ----------

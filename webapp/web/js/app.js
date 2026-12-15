@@ -235,10 +235,21 @@ function app() {
       const q = norm(this.lotQ);
       return this.sessions.filter(s => s.status === 'IN' && (!q || norm(s.plate).includes(q)));
     },
-    camSrc(gate) {
-      if (!this.user) return '';
-      if (cfg.USE_MOCK || cfg.DEV_TOOLS) { const e = this.lastEvent(gate); return e ? e.image_url : api.idleFrame; }
-      const d = this.device(gate); return d && d.stream_url ? d.stream_url : '';
+    // Ô camera: luồng trực tiếp nếu thiết bị có stream_url (Q8 chưa chốt, firmware hiện chưa phát luồng);
+    // không thì ảnh thật của lượt gần nhất có ảnh (lượt mở tay không có ảnh); ảnh SVG là ảnh giả lập.
+    camView(gate) {
+      if (!this.user) return { src: '', kind: 'none' };
+      const d = this.device(gate);
+      if (d && d.stream_url) return { src: d.stream_url, kind: 'live' };
+      const e = this.events.find(x => x.gate === gate && x.image_url);
+      if (e) return { src: e.image_url, kind: /\.svg$|^data:image\/svg/.test(e.image_url) ? 'demo' : 'last', time: e.time };
+      if ((cfg.USE_MOCK || cfg.DEV_TOOLS) && api.idleFrame) return { src: api.idleFrame, kind: 'demo' };
+      return { src: '', kind: 'none' };
+    },
+    camSrc(gate) { return this.camView(gate).src; },
+    camNote(gate) {
+      const v = this.camView(gate);
+      return v.kind === 'live' ? 'Trực tiếp' : v.kind === 'last' ? 'Ảnh lượt gần nhất · ' + this.timeShort(v.time) : v.kind === 'demo' ? 'Hình mẫu (giả lập)' : '';
     },
     camOk(gate) { const d = this.device(gate); return !!(d && d.online) && !this.camErr[gate]; },
     statusInfo(ev) { return STATUS[ev.status] || STATUS.OK; },

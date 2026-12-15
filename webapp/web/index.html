@@ -33,6 +33,7 @@
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M16 8l4 4-4 4M20 12H9"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
   <symbol id="i-barrier" viewBox="0 0 24 24"><path d="M4 21V9M4 11l16-5M2 21h6"/><circle cx="4" cy="9" r="2"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
 </svg>
 
@@ -191,8 +192,9 @@
               </div>
               <div class="cam">
                 <img x-show="camOk(g.id) && camSrc(g.id)" :src="camSrc(g.id)" :alt="'Hình từ camera ' + g.name" @error="if ($el.getAttribute('src')) camErr[g.id] = true" @load="camErr[g.id] = false">
-                <div class="nocam" x-show="!camOk(g.id) || !camSrc(g.id)"><svg class="ic"><use href="#i-offline"/></svg><span>Không có hình từ camera</span></div>
-                <span class="note" x-show="devtools && camOk(g.id)">Hình mẫu</span>
+                <div class="nocam" x-show="!camOk(g.id)"><svg class="ic"><use href="#i-offline"/></svg><span>Mất kết nối camera</span></div>
+                <div class="nocam idle" x-show="camOk(g.id) && !camSrc(g.id)"><svg class="ic"><use href="#i-cam"/></svg><span>Camera đang chờ xe, chưa có ảnh</span></div>
+                <span class="note" :class="{live: camView(g.id).kind === 'live'}" x-show="camOk(g.id) && camNote(g.id)" x-text="camNote(g.id)"></span>
               </div>
               <div class="mon-foot">
                 <template x-if="lastEvent(g.id)"><div style="display:grid;gap:8px">
@@ -430,7 +432,7 @@
 
     <div class="field" style="margin-top:16px" x-show="dlg.action === 'PASS' && dlg.ev && dlg.ev.gate === 'IN' && dlg.ev.status === 'UNREADABLE'">
       <label for="dlg-manual">Biển số (nhập tay, có thể để trống)</label>
-      <input id="dlg-manual" x-model="dlg.manual" autocomplete="off" placeholder="Ví dụ 59X1-12345">
+      <input id="dlg-manual" x-model="dlg.manual" autocomplete="off" placeholder="Ví dụ 59-P1 664.80 hoặc 29-MĐ1 000.20">
       <p class="hint">Để trống thì hệ thống ghi xe này là chưa xác nhận biển, cần xử lý khi xe ra.</p>
     </div>
     <div class="field" style="margin-top:16px" x-show="needsSession">
@@ -459,7 +461,7 @@
     <div class="field" x-show="mo.reason === 'other'"><label for="mo-other">Ghi rõ lý do</label>
       <input id="mo-other" x-model="mo.other" maxlength="200" autocomplete="off" placeholder="Ví dụ: xe giao hàng của ban quản lý"></div>
     <div class="field" x-show="moTrack && mo.gate === 'IN'"><label for="mo-plate">Biển số (nhập tay, có thể để trống)</label>
-      <input id="mo-plate" x-model="mo.plate" autocomplete="off" placeholder="Ví dụ 59-P1 664.80">
+      <input id="mo-plate" x-model="mo.plate" autocomplete="off" placeholder="Ví dụ 59-P1 664.80 hoặc 29-MĐ1 000.20">
       <p class="hint">Xe sẽ được ghi vào bãi. Để trống thì ghi là chưa xác nhận biển, cần đối chiếu khi xe ra.</p></div>
     <div class="field" x-show="moTrack && mo.gate === 'OUT'"><label for="mo-session">Xe nào trong bãi đang ra? (không bắt buộc)</label>
       <select id="mo-session" x-model="mo.sessionId"><option value="">Không đóng phiên nào</option>
