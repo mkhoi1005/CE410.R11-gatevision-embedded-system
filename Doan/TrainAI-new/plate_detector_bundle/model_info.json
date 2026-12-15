@@ -1,0 +1,174 @@
+{
+  "task": "license plate detection (1 class)",
+  "dataset": "GreenParking",
+  "classes": [
+    "plate"
+  ],
+  "chosen": "yolo26n_plate",
+  "init_weights": "yolo26n.pt",
+  "train_imgsz": 480,
+  "export_imgsz": [
+    320,
+    480
+  ],
+  "conf_threshold": 0.6,
+  "val": {
+    "map50": 1.0,
+    "map5095": 0.9274757243655299,
+    "p": 0.9997901646440123,
+    "r": 1.0,
+    "best_f1": 0.9999980019340742,
+    "best_f1_conf": 0.924924924924925
+  },
+  "test": {
+    "map50": 1.0,
+    "map5095": 0.9201841294636184,
+    "p": 0.9997923464700482,
+    "r": 1.0,
+    "best_f1": 0.9999986570146746,
+    "best_f1_conf": 0.9269269269269269
+  },
+  "export_parity_val": {
+    "onnx": {
+      "map50": 1.0,
+      "map5095": 0.9265552940366749,
+      "p": 0.9997610314605262,
+      "r": 1.0,
+      "best_f1": 0.9999992780164689,
+      "best_f1_conf": 0.9269269269269269
+    },
+    "ncnn": {
+      "map50": 1.0,
+      "map5095": 0.9265552940366749,
+      "p": 0.9997610313565424,
+      "r": 1.0,
+      "best_f1": 0.9999992777349959,
+      "best_f1_conf": 0.9269269269269269
+    }
+  },
+  "cpu_latency_ms_kaggle_relative": {
+    "pt": 35.3,
+    "onnx": 19.6,
+    "ncnn": 30.8
+  },
+  "split_images": {
+    "test": 275,
+    "train": 1198,
+    "val": 275
+  },
+  "augmentation": {
+    "enabled": true,
+    "per_image": 2,
+    "conditions": [
+      "glare",
+      "dark",
+      "motion_blur",
+      "tilt_left",
+      "tilt_right"
+    ],
+    "combo_p": 0.3,
+    "train_original": 1198,
+    "train_total": 3594,
+    "per_condition": {
+      "glare": 617,
+      "dark": 607,
+      "motion_blur": 661,
+      "tilt_left": 614,
+      "tilt_right": 606
+    },
+    "dropped": 0
+  },
+  "stress_val": [
+    {
+      "condition": "clean (gốc)",
+      "n": 275,
+      "mAP50": 1.0,
+      "mAP50_95": 0.9275,
+      "P": 0.9998,
+      "R": 1.0
+    },
+    {
+      "condition": "glare",
+      "n": 275,
+      "mAP50": 1.0,
+      "mAP50_95": 0.9245,
+      "P": 0.9998,
+      "R": 1.0
+    },
+    {
+      "condition": "dark",
+      "n": 275,
+      "mAP50": 1.0,
+      "mAP50_95": 0.9281,
+      "P": 0.9998,
+      "R": 1.0
+    },
+    {
+      "condition": "motion_blur",
+      "n": 275,
+      "mAP50": 1.0,
+      "mAP50_95": 0.9085,
+      "P": 0.9998,
+      "R": 1.0
+    },
+    {
+      "condition": "tilt_left",
+      "n": 275,
+      "mAP50": 1.0,
+      "mAP50_95": 0.9232,
+      "P": 0.9997,
+      "R": 1.0
+    },
+    {
+      "condition": "tilt_right",
+      "n": 275,
+      "mAP50": 1.0,
+      "mAP50_95": 0.9367,
+      "P": 0.9998,
+      "R": 1.0
+    }
+  ],
+  "train_cfg": {
+    "imgsz": 480,
+    "epochs": 100,
+    "batch": 32,
+    "patience": 25,
+    "seed": 42,
+    "workers": 4,
+    "device": 0,
+    "cos_lr": true,
+    "close_mosaic": 10,
+    "mosaic": 1.0,
+    "mixup": 0.0,
+    "scale": 0.4,
+    "translate": 0.1,
+    "degrees": 8.0,
+    "perspective": 0.0003,
+    "fliplr": 0.0,
+    "hsv_h": 0.015,
+    "hsv_s": 0.6,
+    "hsv_v": 0.45,
+    "erasing": 0.2,
+    "amp": true,
+    "plots": true,
+    "deterministic": false
+  },
+  "platform": {
+    "python": "3.13.16",
+    "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpu_count": 4,
+    "seed": 42,
+    "ultralytics": "8.4.234",
+    "torch": "2.11.0+cu130",
+    "cuda_available": true,
+    "ram_gb": 33.7,
+    "gpu": "Tesla T4",
+    "gpu_ram_gb": 15.6
+  },
+  "note": "Độ trễ đo trên CPU Kaggle, KHÔNG phải Raspberry Pi 4; hãy benchmark lại trên Pi.",
+  "todo": [
+    "OCR ký tự biển số (chưa có nhãn ký tự)",
+    "Kiểm tra lại bằng ảnh thật từ ESP32-CAM tại cổng",
+    "Benchmark độ trễ thật trên Pi 4"
+  ]
+}
