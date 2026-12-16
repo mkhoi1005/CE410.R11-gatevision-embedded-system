@@ -146,15 +146,17 @@ Thêm `"dry_run": true` để chỉ đếm, không xóa (web dùng để hiện 
 
 Luật (để không phá nghiệp vụ):
 - **Giữ lại** lượt đang chờ duyệt (`decision = HOLD`, chưa có `resolution`): thanh chắn đang đợi người trực.
-- **Giữ lại** lượt gắn với phiên còn trong bãi (`lot_sessions.status = IN`): cổng RA cần phiên đó để khớp biển.
-- Xóa kèm: cảnh báo của các lượt bị xóa; phiên đã RA không còn lượt nào trỏ tới; ảnh `media/events/<id>/` không còn dòng nào dùng. Khi xóa theo khoảng thời gian / toàn bộ: xóa luôn cảnh báo đã đóng (`RESOLVED`) không gắn lượt nào trong khoảng đó. Cảnh báo đang mở (`OPEN`) không bao giờ bị xóa.
+- Xóa **cả lượt VÀO lẫn lượt RA** (nhóm chốt 16/12/2026). Phiên không còn lượt nào trỏ tới bị xóa theo, **kể cả phiên của xe còn trong bãi** (`status = IN`): xe đó biến khỏi "Xe trong bãi"; khi ra, cổng RA báo `MISMATCH`, chắn giữ hạ, người trực mở tay. Với `{"all": true}` xóa mọi phiên trừ phiên mà lượt chờ duyệt còn trỏ tới.
+- Xóa kèm: cảnh báo của các lượt bị xóa; ảnh `media/events/<id>/` không còn dòng nào dùng. Khi xóa theo khoảng thời gian / toàn bộ: xóa luôn cảnh báo đã đóng (`RESOLVED`) không gắn lượt nào trong khoảng đó. Cảnh báo đang mở không gắn lượt nào (ví dụ `DEVICE_OFFLINE`) không bị xóa.
 - `event_ids` tối đa 1000 phần tử.
 
 Phản hồi 200:
 ```json
 {"dry_run": false, "deleted_events": 40, "deleted_sessions": 18, "deleted_alerts": 6,
- "kept_hold": 1, "kept_in_lot": 3, "freed_bytes": 2048000, "deleted_ids": [12, 13]}
+ "deleted_in_lot": 3, "kept_hold": 1, "freed_bytes": 2048000, "deleted_ids": [12, 13]}
 ```
+`deleted_sessions` đếm mọi phiên bị xóa, trong đó `deleted_in_lot` là số xe còn trong bãi bị gỡ.
+
 Lỗi: 401 `UNAUTHORIZED` (chưa đăng nhập), 422 `INVALID` (không chọn cách xóa, chọn hai cách, khoảng thời gian sai, quá 1000 id). Sau khi xóa thật, server đẩy WS `events_deleted` `{"ids": [...]}`.
 
 ### `GET /stats` [ĐỀ XUẤT, v2 chưa định nghĩa]

@@ -491,9 +491,10 @@
       <p x-show="del.loading">Đang đếm…</p>
       <template x-if="del.preview && !del.loading">
         <div>
-          <p x-show="del.preview.deleted_events"><strong x-text="'Sẽ xóa ' + del.preview.deleted_events + ' lượt xe'"></strong><span x-text="(del.preview.deleted_sessions ? ', ' + del.preview.deleted_sessions + ' phiên đã ra' : '') + (del.preview.deleted_alerts ? ', ' + del.preview.deleted_alerts + ' cảnh báo' : '') + (del.preview.freed_bytes ? ' và khoảng ' + mb(del.preview.freed_bytes) + ' ảnh' : '') + '.'"></span></p>
+          <p x-show="del.preview.deleted_events"><strong x-text="'Sẽ xóa ' + del.preview.deleted_events + ' lượt xe'"></strong><span x-text="(del.preview.deleted_sessions ? ', ' + del.preview.deleted_sessions + ' phiên gửi xe' : '') + (del.preview.deleted_alerts ? ', ' + del.preview.deleted_alerts + ' cảnh báo' : '') + (del.preview.freed_bytes ? ' và khoảng ' + mb(del.preview.freed_bytes) + ' ảnh' : '') + '.'"></span></p>
           <p x-show="!del.preview.deleted_events" x-text="del.mode === 'ids' ? 'Không có lượt nào trong số đã chọn xóa được.' : (del.range === 'all' ? 'Không có lượt nào để xóa.' : 'Không có lượt nào để xóa trong ' + delRangeText + '.')"></p>
-          <p class="muted" x-show="del.preview.kept_hold + del.preview.kept_in_lot" x-text="'Giữ lại ' + [del.preview.kept_hold ? del.preview.kept_hold + ' lượt đang chờ duyệt' : '', del.preview.kept_in_lot ? del.preview.kept_in_lot + ' lượt của xe còn trong bãi (cổng ra cần để khớp biển)' : ''].filter(Boolean).join(', ') + '.'"></p>
+          <p class="warn-text" x-show="del.preview.deleted_in_lot" x-text="del.preview.deleted_in_lot + ' xe đang trong bãi sẽ bị gỡ khỏi \'Xe trong bãi\'. Khi các xe này ra, cổng RA báo không khớp và giữ chắn hạ, người trực mở tay.'"></p>
+          <p class="muted" x-show="del.preview.kept_hold" x-text="'Giữ lại ' + del.preview.kept_hold + ' lượt đang chờ duyệt ở bàn xử lý.'"></p>
         </div>
       </template>
       <p class="err-text" x-show="del.preview && del.preview.deleted_events">Dữ liệu đã xóa không khôi phục được. Nên tải CSV trước nếu cần giữ lại.</p>

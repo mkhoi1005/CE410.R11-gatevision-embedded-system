@@ -302,16 +302,14 @@
       const inRange = t => (!b.from || t >= b.from) && (!b.to || t <= b.to);
       const want = new Set(byIds ? b.event_ids.map(Number) : []);
       const cand = S.events.filter(e => all || (byIds ? want.has(e.event_id) : inRange(e.time)));
-      const sessOf = e => S.sessions.find(x => x.id === e.session_id);
       const keptHold = cand.filter(e => e.decision === 'HOLD' && !e.resolution);
-      const keptLot = cand.filter(e => !keptHold.includes(e) && sessOf(e) && sessOf(e).status === 'IN');
-      const ids = cand.filter(e => !keptHold.includes(e) && !keptLot.includes(e)).map(e => e.event_id);
+      const ids = cand.filter(e => !keptHold.includes(e)).map(e => e.event_id);
       const gone = new Set(ids);
       const alertGone = a => gone.has(a.event_id) || (!byIds && a.status === 'RESOLVED' && a.event_id == null && inRange(a.time));
-      const sessGone = S.sessions.filter(x => x.status === 'OUT' && S.events.some(e => e.session_id === x.id && gone.has(e.event_id))
+      const sessGone = S.sessions.filter(x => (all || S.events.some(e => e.session_id === x.id && gone.has(e.event_id)))
         && !S.events.some(e => e.session_id === x.id && !gone.has(e.event_id)));
       const res = { dry_run: !!b.dry_run, deleted_events: ids.length, deleted_sessions: sessGone.length, deleted_alerts: S.alerts.filter(alertGone).length,
-        kept_hold: keptHold.length, kept_in_lot: keptLot.length, freed_bytes: 0, deleted_ids: ids };
+        deleted_in_lot: sessGone.filter(x => x.status === 'IN').length, kept_hold: keptHold.length, freed_bytes: 0, deleted_ids: ids };
       const stillUsed = new Set(S.sessions.filter(x => !sessGone.includes(x)).flatMap(x => [x.image_in_url, x.image_out_url]));
       res.freed_bytes = S.events.filter(e => gone.has(e.event_id) && !stillUsed.has(e.image_url)).reduce((n, e) => n + String(e.image_url || '').length + String(e.plate_image_url || '').length, 0);
       if (b.dry_run) return res;

@@ -439,8 +439,8 @@ def test_delete_history_rules(c):
     # đếm trước: không xóa gì
     n0 = len(evs)
     dr = c.post("/api/v1/events/delete", json={"all": True, "dry_run": True}).json()
-    assert dr["dry_run"] and dr["kept_hold"] == 1 and dr["kept_in_lot"] == len(in_lot_ev)
-    assert dr["deleted_events"] == n0 - 1 - len(in_lot_ev) and len(ev_list(c)) == n0
+    assert dr["dry_run"] and dr["kept_hold"] == 1 and dr["deleted_in_lot"] == len(lot)
+    assert dr["deleted_events"] == n0 - 1 and len(ev_list(c)) == n0
     # xóa một lượt đã chọn: ảnh biến mất khỏi đĩa
     # lượt không gắn phiên nào (ví dụ xe ra không khớp) -> ảnh không còn ai dùng
     victim = next(e for e in evs if e["session_id"] is None and e["event_id"] != pending["event_id"] and e["image_url"])
@@ -453,17 +453,15 @@ def test_delete_history_rules(c):
     pv = c.post("/api/v1/events/delete", json={"all": True, "dry_run": True}).json()
     assert c.post("/api/v1/events/delete", json={"all": True}).json()["freed_bytes"] == pv["freed_bytes"]
     assert c.get(f"/api/v1/events/{victim['event_id']}").status_code == 404
-    # (đã xóa toàn bộ ở trên) còn đúng lượt chờ duyệt + lượt của xe trong bãi; xe trong bãi giữ nguyên; phiên đã ra bị dọn
-    left = {e["event_id"] for e in ev_list(c)}
-    assert left == {pending["event_id"], *in_lot_ev}
-    assert {s["id"] for s in c.get("/api/v1/sessions?status=IN").json()["items"]} == lot
+    # (đã xóa toàn bộ ở trên) chỉ còn lượt chờ duyệt; xóa cả lượt vào, phiên xe trong bãi lẫn phiên đã ra
+    assert {e["event_id"] for e in ev_list(c)} == {pending["event_id"]}
+    assert not c.get("/api/v1/sessions?status=IN").json()["items"]
     assert not c.get("/api/v1/sessions?status=OUT").json()["items"]
-    for s in c.get("/api/v1/sessions?status=IN").json()["items"]:   # ảnh lúc vào của xe trong bãi vẫn mở được
-        if s["image_in_url"]:
-            assert c.get(s["image_in_url"]).status_code == 200
-    # xe trong bãi vẫn ra được bình thường sau khi xóa
-    sim(c, "out_ok")
-    assert ev_list(c)[0]["decision"] == "OPEN"
+    for eid in in_lot_ev:                                            # ảnh lúc vào cũng bị dọn
+        assert not (config.data_dir() / "media" / "events" / str(eid)).exists()
+    # sau khi xóa, xe vào mới vẫn mở phiên bình thường
+    sim(c, "in_ok")
+    assert ev_list(c)[0]["decision"] == "OPEN" and len(c.get("/api/v1/sessions?status=IN").json()["items"]) == 1
 
 
 def test_delete_history_by_time_range(c):
@@ -473,6 +471,9 @@ def test_delete_history_by_time_range(c):
     mid = times[len(times) // 2]
     r = c.post("/api/v1/events/delete", json={"to": mid, "dry_run": True}).json()
     older = [e for e in evs if e["time"] <= mid]
-    assert r["deleted_events"] + r["kept_hold"] + r["kept_in_lot"] == len(older)
+    assert r["deleted_events"] + r["kept_hold"] == len(older)
     c.post("/api/v1/events/delete", json={"to": mid})
-    assert all(e["time"] > mid or e["session_id"] for e in ev_list(c))
+    left = ev_list(c)
+    assert all(e["time"] > mid for e in left)                       # cả lượt vào của xe trong bãi cũng xóa
+    sids = {s["id"] for s in c.get("/api/v1/sessions").json()["items"]}
+    assert all(e["session_id"] in sids for e in left if e["session_id"])   # không để lượt trỏ tới phiên đã xóa

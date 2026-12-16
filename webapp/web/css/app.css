@@ -67,6 +67,7 @@ table.rows tbody tr.picked td, table.rows tbody tr.picked:hover td { background:
 .selbar strong { margin-right: auto; }
 .delsum { display: grid; gap: 8px; margin: 16px 0; }
 .delsum p { margin: 0; }
+.delsum .warn-text { color: var(--red); font-weight: 600; }
 .scrim.top { z-index: 60; }
 .btn.sm { min-height: 32px; padding: 0 12px; font-size: 14px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }

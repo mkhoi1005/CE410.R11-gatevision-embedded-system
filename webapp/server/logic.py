@@ -354,9 +354,10 @@ def _dir_size(d) -> int:
 
 
 def delete_events(event_ids=None, t_from=None, t_to=None, all_=False, dry_run=False) -> dict:
-    """Xóa lịch sử như "xóa lịch sử duyệt web". Không bao giờ xóa lượt đang chờ duyệt (chắn đang đợi
-    người trực) và lượt của xe còn trong bãi (cổng RA cần phiên đó để khớp). Xóa kèm cảnh báo của
-    lượt, phiên đã RA không còn lượt nào trỏ tới, và ảnh không còn dùng."""
+    """Xóa lịch sử như "xóa lịch sử duyệt web", cả lượt VÀO lẫn lượt RA. Chỉ giữ lượt đang chờ duyệt
+    (chắn đang đợi người trực). Xóa kèm cảnh báo của lượt, mọi phiên (kể cả xe còn trong bãi) không
+    còn lượt nào trỏ tới, và ảnh không còn dùng. Xe trong bãi bị xóa phiên thì khi ra, cổng RA báo
+    không khớp và giữ chắn hạ (người trực mở tay) - nhóm chốt 16/12/2026."""
     import shutil
     modes = [event_ids is not None, bool(t_from or t_to), bool(all_)]
     if sum(modes) != 1:
@@ -381,8 +382,7 @@ def delete_events(event_ids=None, t_from=None, t_to=None, all_=False, dry_run=Fa
         f"SELECT e.event_id, e.decision, e.resolution, s.status AS sstatus FROM events e "
         f"LEFT JOIN lot_sessions s ON s.id = e.session_id WHERE {where}", args).fetchall()
     kept_hold = [r["event_id"] for r in rows if r["decision"] == "HOLD" and not r["resolution"]]
-    kept_lot = [r["event_id"] for r in rows if r["sstatus"] == "IN" and r["event_id"] not in kept_hold]
-    keep = set(kept_hold) | set(kept_lot)
+    keep = set(kept_hold)
     ids = [r["event_id"] for r in rows if r["event_id"] not in keep]
     ph = ",".join("?" * len(ids)) or "NULL"
     n_alerts = db.conn.execute(f"SELECT COUNT(*) FROM alerts WHERE event_id IN ({ph})", ids).fetchone()[0]
@@ -395,20 +395,24 @@ def delete_events(event_ids=None, t_from=None, t_to=None, all_=False, dry_run=Fa
             conds.append("time <= ?"); a2.append(t_to)
         range_alert_sql = (" AND ".join(conds), tuple(a2))
         n_alerts += db.conn.execute(f"SELECT COUNT(*) FROM alerts WHERE {range_alert_sql[0]}", range_alert_sql[1]).fetchone()[0]
-    sess = [r[0] for r in db.conn.execute(
-        f"SELECT DISTINCT session_id FROM events WHERE event_id IN ({ph}) AND session_id IS NOT NULL", ids)]
+    if all_:      # toàn bộ: mọi phiên, kể cả phiên không còn lượt nào (dữ liệu cũ)
+        sess = [r[0] for r in db.conn.execute("SELECT id FROM lot_sessions")]
+    else:
+        sess = [r[0] for r in db.conn.execute(
+            f"SELECT DISTINCT session_id FROM events WHERE event_id IN ({ph}) AND session_id IS NOT NULL", ids)]
     root = config.data_dir() / "media" / "events"
     res = {"dry_run": bool(dry_run), "deleted_events": len(ids), "deleted_sessions": 0, "deleted_alerts": n_alerts,
-           "kept_hold": len(kept_hold), "kept_in_lot": len(kept_lot), "freed_bytes": 0, "deleted_ids": ids}
-    # phiên đã RA mà mọi lượt trỏ tới nó đều nằm trong danh sách xóa
-    gone_sess = []
+           "deleted_in_lot": 0, "kept_hold": len(kept_hold), "freed_bytes": 0, "deleted_ids": ids}
+    # phiên (đã RA hoặc còn trong bãi) mà mọi lượt trỏ tới nó đều nằm trong danh sách xóa
+    gone_sess, in_lot = [], 0
     for sid in sess:
         st = db.one("SELECT status FROM lot_sessions WHERE id=?", (sid,))
         others = db.conn.execute(f"SELECT COUNT(*) FROM events WHERE session_id=? AND event_id NOT IN ({ph})",
                                  (sid, *ids)).fetchone()[0]
-        if st and st["status"] == "OUT" and others == 0:
+        if st and others == 0:
             gone_sess.append(sid)
-    res["deleted_sessions"] = len(gone_sess)
+            in_lot += st["status"] == "IN"
+    res["deleted_sessions"], res["deleted_in_lot"] = len(gone_sess), in_lot
     if dry_run:
         used = _media_ids_in_use(ids, gone_sess)
         res["freed_bytes"] = sum(_dir_size(root / str(i)) for i in ids if i not in used)
@@ -427,6 +431,6 @@ def delete_events(event_ids=None, t_from=None, t_to=None, all_=False, dry_run=Fa
         if i not in used and d.is_dir():
             res["freed_bytes"] += _dir_size(d)
             shutil.rmtree(d, ignore_errors=True)
-    if ids:
+    if ids or gone_sess:
         hub.emit({"type": "events_deleted", "data": {"ids": ids}})
     return res

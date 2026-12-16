@@ -395,8 +395,7 @@ function app() {
         const r = await api.request('POST', '/events/delete', { body: this.delBody(false) });
         this.dropEvents(r.deleted_ids);
         d.open = false;
-        const kept = r.kept_hold + r.kept_in_lot;
-        this.say('Đã xóa ' + r.deleted_events + ' lượt' + (r.freed_bytes ? ', giải phóng ' + this.mb(r.freed_bytes) + ' ảnh' : '') + '.' + (kept ? ' Giữ lại ' + kept + ' lượt đang cần dùng.' : ''));
+        this.say('Đã xóa ' + r.deleted_events + ' lượt' + (r.deleted_in_lot ? ', gỡ ' + r.deleted_in_lot + ' xe khỏi bãi' : '') + (r.freed_bytes ? ', giải phóng ' + this.mb(r.freed_bytes) + ' ảnh' : '') + '.' + (r.kept_hold ? ' Giữ lại ' + r.kept_hold + ' lượt đang chờ duyệt.' : ''));
       } catch (e) { d.error = e.message; }
       d.busy = false;
     },

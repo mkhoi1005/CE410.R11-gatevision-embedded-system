@@ -16,7 +16,7 @@ Cập nhật: 15/12/2026 (bản 5: chạy với AI thật trên nhánh `dev` c�
 - Biển số hiển thị đúng định dạng module AI trả (`59-P1 664.80`, hai dòng trên biển lớn); biển nhập tay được chuẩn hóa về cùng dạng. Nhập tay được cả biển xe máy điện `29-MĐ1 000.20` (dòng trên 3 ký tự, chữ Đ); AI chưa đọc được chữ Đ nên các xe này luôn bị giữ lại chờ người trực nhập. Gõ có dấu cách giữa hai dòng thì giữ đúng chỗ tách; gõ liền (`29md100020`) thì tự tách.
 - Ô camera: có luồng trực tiếp (`stream_url`) thì hiện nhãn "Trực tiếp"; firmware hiện chưa phát luồng nên ô hiện **ảnh thật của lượt gần nhất** kèm giờ chụp ("Ảnh lượt gần nhất · hh:mm:ss"); ảnh giả của chế độ thử ghi "Hình mẫu (giả lập)". Camera mất heartbeat thì báo "Mất kết nối camera"; còn kết nối mà chưa có lượt nào thì báo "Camera đang chờ xe, chưa có ảnh".
 - Lịch sử: lọc theo biển, cổng, trạng thái, khoảng thời gian; phân trang "Tải thêm"; bấm dòng (hoặc Enter) xem chi tiết kèm ảnh. Nút "Tải CSV (theo bộ lọc)" xuất bảng ra file mở được bằng Excel (UTF-8 có BOM, tối đa 5000 dòng mỗi lần).
-- Xóa lịch sử (admin và nhân viên trực đều dùng được, kiểu "Xóa dữ liệu duyệt web" của Chrome/Cốc Cốc/Edge): nút "Xóa lịch sử…" chọn khoảng thời gian (1 giờ qua, 24 giờ qua, 7 ngày qua, 4 tuần qua, Từ trước đến nay); hoặc tích chọn từng dòng rồi bấm "Xóa"; hoặc "Xóa lượt này" trong chi tiết. Trước khi xóa hộp thoại báo trước số lượt, phiên, cảnh báo và dung lượng ảnh sẽ xóa. Luôn **giữ lại** lượt đang chờ duyệt (HOLD) và lượt của xe còn trong bãi để không mất phiên đang gửi; không xóa cảnh báo đang mở. Ảnh không còn dùng bị xóa khỏi ổ. Màn hình của người trực khác cập nhật ngay (WebSocket `events_deleted`). Không khôi phục được, nên tải CSV trước nếu cần.
+- Xóa lịch sử (admin và nhân viên trực đều dùng được, kiểu "Xóa dữ liệu duyệt web" của Chrome/Cốc Cốc/Edge): nút "Xóa lịch sử…" chọn khoảng thời gian (1 giờ qua, 24 giờ qua, 7 ngày qua, 4 tuần qua, Từ trước đến nay); hoặc tích chọn từng dòng rồi bấm "Xóa"; hoặc "Xóa lượt này" trong chi tiết. Trước khi xóa hộp thoại báo trước số lượt, phiên, cảnh báo và dung lượng ảnh sẽ xóa. Xóa cả lượt xe vào lẫn xe đã ra; xe còn trong bãi bị xóa lượt vào thì cũng bị gỡ khỏi "Xe trong bãi" (hộp thoại báo đỏ trước), khi ra cổng RA giữ chắn hạ để người trực mở tay. Chỉ **giữ lại** lượt đang chờ duyệt (HOLD) ở bàn xử lý; không xóa cảnh báo thiết bị đang mở. Ảnh không còn dùng bị xóa khỏi ổ. Màn hình của người trực khác cập nhật ngay (WebSocket `events_deleted`). Không khôi phục được, nên tải CSV trước nếu cần.
 - Xe trong bãi, Thiết bị (trạng thái, IP, RSSI, uptime), Thống kê trong ngày, Hồ sơ cá nhân, Quản lý người dùng (chỉ admin).
 - Mất kết nối trực tiếp: hiện biểu ngữ, khóa nút "Cho qua", tự kết nối lại rồi tải lại dữ liệu để không sót.
 - Dùng được trên điện thoại và máy tính bảng (đã kiểm tra ở 390 px và 768 px, không tràn ngang). Từ 760 px trở xuống, Lịch sử hiện dạng danh sách vé (bấm vé để xem chi tiết); bảng Xe trong bãi dưới 560 px chỉ hiện 4 cột chính.
@@ -93,7 +93,8 @@ Mở "Công cụ thử" rồi làm lần lượt. Mỗi dòng: thao tác, kết 
 | 36 | Rút điện ESP32 (hoặc chờ hơn 30 giây không heartbeat) | Ô camera: "Mất kết nối camera"; cắm lại: hết báo |
 | 37 | Đăng nhập tài khoản nhân viên (staff), vào Lịch sử | Có nút "Xóa lịch sử…" và ô tích như admin; xóa được |
 | 38 | Lịch sử > tích 2 dòng đã xong | Thanh vàng "Đã chọn 2 lượt"; bấm "Xóa" thì hộp thoại báo trước "Sẽ xóa 2 lượt xe…"; bấm "Xóa dữ liệu": hai dòng biến mất, có thông báo số lượt đã xóa |
-| 39 | "Công cụ thử" > "Vào, không đọc được" (để lượt đang chờ), rồi Lịch sử > "Xóa lịch sử…" > "Từ trước đến nay" | Hộp thoại ghi "Giữ lại 1 lượt đang chờ duyệt, N lượt của xe còn trong bãi"; sau khi xóa, bàn xử lý vẫn còn lượt chờ, Xe trong bãi không đổi |
+| 39 | "Công cụ thử" > "Vào, không đọc được" (để lượt đang chờ), rồi Lịch sử > "Xóa lịch sử…" > "Từ trước đến nay" | Hộp thoại báo đỏ "N xe đang trong bãi sẽ bị gỡ…" và "Giữ lại 1 lượt đang chờ duyệt"; sau khi xóa, Lịch sử chỉ còn lượt chờ, bàn xử lý vẫn còn lượt đó, Xe trong bãi trống |
+| 42 | Sau bước 39, cho một xe đã gửi trước khi xóa đi ra (chạy thật, hoặc gửi ảnh xe đó bằng `sim_node`) | Cổng RA không tìm thấy phiên: lượt bị giữ chờ duyệt, chắn không tự mở |
 | 40 | Mở hai cửa sổ (admin và staff), một bên xóa vài lượt | Cửa sổ kia tự bỏ các lượt đó khỏi sổ trực/Lịch sử, không cần tải lại |
 | 41 | Mở chi tiết một lượt > "Xóa lượt này" | Hộp thoại xác nhận; xóa xong chi tiết đóng lại |
 
@@ -135,7 +136,7 @@ Kiểm chứng riêng cho chế độ server thật:
 | "Cho qua" mở chắn thật, "Từ chối" không đụng chắn | `test_override_pass_opens_barrier` |
 | Lớp biên không chạy: từ chối mở tay, không ghi lượt | `test_manual_open_refused_without_edge` |
 | Biển xe máy điện có chữ Đ: nhập tay vào, chọn phiên khi ra | `test_plate_electric_bike_manual_entry` |
-| Xóa lịch sử: nhân viên trực cũng gọi được, kiểm tra tham số, xem trước khớp kết quả, giữ HOLD và xe trong bãi, xóa ảnh không còn dùng | `test_delete_history_rules` |
+| Xóa lịch sử: nhân viên trực cũng gọi được, kiểm tra tham số, xem trước khớp kết quả, giữ HOLD, xóa cả lượt vào và phiên xe trong bãi, xóa ảnh không còn dùng | `test_delete_history_rules` |
 | Xóa lịch sử theo khoảng thời gian | `test_delete_history_by_time_range` |
 | Thanh chắn theo làn (Đức) | `server/tests/test_barrier_lane.py` |
 | 30 xe ảnh thật, 16 kịch bản nghiệp vụ với AI (Khôi) | `server/edge/tools/test_web_cases.py` |
@@ -147,7 +148,7 @@ Kiểm chứng riêng cho chế độ server thật:
 - AI chưa đọc được chữ Đ (biển xe máy điện): luôn giữ lại chờ người trực, không mở nhầm.
 - Chưa thử trên Raspberry Pi 4 (chỉ chạy trên máy dev). Đã thử truy cập qua IP LAN trên máy dev (đăng nhập, WebSocket, từ chối Origin lạ đều đúng), chưa thử trên điện thoại thật.
 - Kiểm tra màn hình nhỏ chỉ bằng trình duyệt giả lập kích thước (390 px, 768 px), chưa thử trên thiết bị thật.
-- Xóa lịch sử không khôi phục được và chưa có thùng rác. Muốn xóa sạch cả phiên đang gửi thì dùng công cụ dòng lệnh `xoa_du_lieu.py` của Khôi (có sao lưu DB trước).
+- Xóa lịch sử không khôi phục được và chưa có thùng rác. Cần sao lưu trước khi xóa thì dùng công cụ dòng lệnh `xoa_du_lieu.py` của Khôi (có sao lưu DB).
 - Sao lưu: tắt server rồi chép thư mục `data/` (xem `server/README_SERVER.md`); chưa có nút sao lưu trong web.
 - Lệnh Cho qua không tự thử lại khi mất mạng, cố ý để người trực quyết định.
 
