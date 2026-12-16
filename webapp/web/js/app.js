@@ -364,6 +364,7 @@ function app() {
 
     /* ---------- xóa lịch sử (admin) ---------- */
     get isAdmin() { return !!(this.user && this.user.role === 'admin'); },
+    get canDelete() { return !!this.user; },   // admin và nhân viên trực đều xóa được lịch sử (16/12/2026)
     isSel(id) { return this.sel.includes(id); },
     toggleSel(id) { this.sel = this.isSel(id) ? this.sel.filter(x => x !== id) : this.sel.concat(id); },
     get allSel() { return this.hist.items.length > 0 && this.hist.items.every(e => this.sel.includes(e.event_id)); },

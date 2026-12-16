@@ -294,8 +294,7 @@
       if (b.action === 'PASS') { setState(dev, 'GATE_OPEN', 4000); passVehicle(ev.gate, ev); } else setState(dev, 'IDLE');
       return { event: ev };
     }
-    if (path === '/events/delete' && method === 'POST') {   // giống logic.delete_events của server
-      if (me.role !== 'admin') fail(403, 'FORBIDDEN', 'Chỉ quản trị mới dùng được chức năng này.');
+    if (path === '/events/delete' && method === 'POST') {   // giống logic.delete_events của server (mọi tài khoản đã đăng nhập)
       const byIds = Array.isArray(b.event_ids), byRange = !!(b.from || b.to), all = !!b.all;
       if ((byIds + byRange + all) !== 1) fail(422, 'INVALID', 'Hãy chọn đúng một cách xóa: theo lượt đã chọn, theo khoảng thời gian hoặc toàn bộ.');
       if (byIds && (!b.event_ids.length || b.event_ids.length > 1000)) fail(422, 'INVALID', 'Chọn từ 1 đến 1000 lượt để xóa.');

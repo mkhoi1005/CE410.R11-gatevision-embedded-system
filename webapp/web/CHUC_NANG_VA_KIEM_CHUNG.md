@@ -16,7 +16,7 @@ Cập nhật: 15/12/2026 (bản 5: chạy với AI thật trên nhánh `dev` c�
 - Biển số hiển thị đúng định dạng module AI trả (`59-P1 664.80`, hai dòng trên biển lớn); biển nhập tay được chuẩn hóa về cùng dạng. Nhập tay được cả biển xe máy điện `29-MĐ1 000.20` (dòng trên 3 ký tự, chữ Đ); AI chưa đọc được chữ Đ nên các xe này luôn bị giữ lại chờ người trực nhập. Gõ có dấu cách giữa hai dòng thì giữ đúng chỗ tách; gõ liền (`29md100020`) thì tự tách.
 - Ô camera: có luồng trực tiếp (`stream_url`) thì hiện nhãn "Trực tiếp"; firmware hiện chưa phát luồng nên ô hiện **ảnh thật của lượt gần nhất** kèm giờ chụp ("Ảnh lượt gần nhất · hh:mm:ss"); ảnh giả của chế độ thử ghi "Hình mẫu (giả lập)". Camera mất heartbeat thì báo "Mất kết nối camera"; còn kết nối mà chưa có lượt nào thì báo "Camera đang chờ xe, chưa có ảnh".
 - Lịch sử: lọc theo biển, cổng, trạng thái, khoảng thời gian; phân trang "Tải thêm"; bấm dòng (hoặc Enter) xem chi tiết kèm ảnh. Nút "Tải CSV (theo bộ lọc)" xuất bảng ra file mở được bằng Excel (UTF-8 có BOM, tối đa 5000 dòng mỗi lần).
-- Xóa lịch sử (chỉ admin, kiểu "Xóa dữ liệu duyệt web" của Chrome/Cốc Cốc/Edge): nút "Xóa lịch sử…" chọn khoảng thời gian (1 giờ qua, 24 giờ qua, 7 ngày qua, 4 tuần qua, Từ trước đến nay); hoặc tích chọn từng dòng rồi bấm "Xóa"; hoặc "Xóa lượt này" trong chi tiết. Trước khi xóa hộp thoại báo trước số lượt, phiên, cảnh báo và dung lượng ảnh sẽ xóa. Luôn **giữ lại** lượt đang chờ duyệt (HOLD) và lượt của xe còn trong bãi để không mất phiên đang gửi; không xóa cảnh báo đang mở. Ảnh không còn dùng bị xóa khỏi ổ. Màn hình của người trực khác cập nhật ngay (WebSocket `events_deleted`). Không khôi phục được, nên tải CSV trước nếu cần.
+- Xóa lịch sử (admin và nhân viên trực đều dùng được, kiểu "Xóa dữ liệu duyệt web" của Chrome/Cốc Cốc/Edge): nút "Xóa lịch sử…" chọn khoảng thời gian (1 giờ qua, 24 giờ qua, 7 ngày qua, 4 tuần qua, Từ trước đến nay); hoặc tích chọn từng dòng rồi bấm "Xóa"; hoặc "Xóa lượt này" trong chi tiết. Trước khi xóa hộp thoại báo trước số lượt, phiên, cảnh báo và dung lượng ảnh sẽ xóa. Luôn **giữ lại** lượt đang chờ duyệt (HOLD) và lượt của xe còn trong bãi để không mất phiên đang gửi; không xóa cảnh báo đang mở. Ảnh không còn dùng bị xóa khỏi ổ. Màn hình của người trực khác cập nhật ngay (WebSocket `events_deleted`). Không khôi phục được, nên tải CSV trước nếu cần.
 - Xe trong bãi, Thiết bị (trạng thái, IP, RSSI, uptime), Thống kê trong ngày, Hồ sơ cá nhân, Quản lý người dùng (chỉ admin).
 - Mất kết nối trực tiếp: hiện biểu ngữ, khóa nút "Cho qua", tự kết nối lại rồi tải lại dữ liệu để không sót.
 - Dùng được trên điện thoại và máy tính bảng (đã kiểm tra ở 390 px và 768 px, không tràn ngang). Từ 760 px trở xuống, Lịch sử hiện dạng danh sách vé (bấm vé để xem chi tiết); bảng Xe trong bãi dưới 560 px chỉ hiện 4 cột chính.
@@ -91,11 +91,11 @@ Mở "Công cụ thử" rồi làm lần lượt. Mỗi dòng: thao tác, kết 
 | 34 | "Vào, không đọc được" > Cho qua, nhập `29-mđ1 000.20` | Cho qua được; vé và Xe trong bãi hiện `29-MĐ1 000.20` (hai dòng `29-MĐ1` / `000.20` trên biển lớn). Nhập `29md100020` cũng ra cùng kết quả |
 | 35 | Chạy thật với AI (cần thư viện ở `requirements-pi.txt`/`requirements-dev.txt`), cho camera gửi một ảnh xe | Ô camera hiện ảnh thật, nhãn "Ảnh lượt gần nhất · <giờ>", ô biển có khung xanh quanh biển |
 | 36 | Rút điện ESP32 (hoặc chờ hơn 30 giây không heartbeat) | Ô camera: "Mất kết nối camera"; cắm lại: hết báo |
-| 37 | Đăng nhập tài khoản nhân viên (staff), vào Lịch sử | Không có nút "Xóa lịch sử…", không có ô tích |
-| 38 | Admin: Lịch sử > tích 2 dòng đã xong | Thanh vàng "Đã chọn 2 lượt"; bấm "Xóa" thì hộp thoại báo trước "Sẽ xóa 2 lượt xe…"; bấm "Xóa dữ liệu": hai dòng biến mất, có thông báo số lượt đã xóa |
-| 39 | Admin: "Công cụ thử" > "Vào, không đọc được" (để lượt đang chờ), rồi Lịch sử > "Xóa lịch sử…" > "Từ trước đến nay" | Hộp thoại ghi "Giữ lại 1 lượt đang chờ duyệt, N lượt của xe còn trong bãi"; sau khi xóa, bàn xử lý vẫn còn lượt chờ, Xe trong bãi không đổi |
-| 40 | Mở hai cửa sổ (admin và staff), admin xóa vài lượt | Cửa sổ staff tự bỏ các lượt đó khỏi sổ trực/Lịch sử, không cần tải lại |
-| 41 | Admin: mở chi tiết một lượt > "Xóa lượt này" | Hộp thoại xác nhận; xóa xong chi tiết đóng lại |
+| 37 | Đăng nhập tài khoản nhân viên (staff), vào Lịch sử | Có nút "Xóa lịch sử…" và ô tích như admin; xóa được |
+| 38 | Lịch sử > tích 2 dòng đã xong | Thanh vàng "Đã chọn 2 lượt"; bấm "Xóa" thì hộp thoại báo trước "Sẽ xóa 2 lượt xe…"; bấm "Xóa dữ liệu": hai dòng biến mất, có thông báo số lượt đã xóa |
+| 39 | "Công cụ thử" > "Vào, không đọc được" (để lượt đang chờ), rồi Lịch sử > "Xóa lịch sử…" > "Từ trước đến nay" | Hộp thoại ghi "Giữ lại 1 lượt đang chờ duyệt, N lượt của xe còn trong bãi"; sau khi xóa, bàn xử lý vẫn còn lượt chờ, Xe trong bãi không đổi |
+| 40 | Mở hai cửa sổ (admin và staff), một bên xóa vài lượt | Cửa sổ kia tự bỏ các lượt đó khỏi sổ trực/Lịch sử, không cần tải lại |
+| 41 | Mở chi tiết một lượt > "Xóa lượt này" | Hộp thoại xác nhận; xóa xong chi tiết đóng lại |
 
 Lưu ý: trong trang xem trước (artifact) nút "Tải CSV" không tải được vì khung xem trước chặn tải xuống; hãy thử CSV khi chạy server trên máy bạn.
 
@@ -135,7 +135,7 @@ Kiểm chứng riêng cho chế độ server thật:
 | "Cho qua" mở chắn thật, "Từ chối" không đụng chắn | `test_override_pass_opens_barrier` |
 | Lớp biên không chạy: từ chối mở tay, không ghi lượt | `test_manual_open_refused_without_edge` |
 | Biển xe máy điện có chữ Đ: nhập tay vào, chọn phiên khi ra | `test_plate_electric_bike_manual_entry` |
-| Xóa lịch sử: chỉ admin, kiểm tra tham số, xem trước khớp kết quả, giữ HOLD và xe trong bãi, xóa ảnh không còn dùng | `test_delete_history_rules` |
+| Xóa lịch sử: nhân viên trực cũng gọi được, kiểm tra tham số, xem trước khớp kết quả, giữ HOLD và xe trong bãi, xóa ảnh không còn dùng | `test_delete_history_rules` |
 | Xóa lịch sử theo khoảng thời gian | `test_delete_history_by_time_range` |
 | Thanh chắn theo làn (Đức) | `server/tests/test_barrier_lane.py` |
 | 30 xe ảnh thật, 16 kịch bản nghiệp vụ với AI (Khôi) | `server/edge/tools/test_web_cases.py` |

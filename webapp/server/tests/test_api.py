@@ -424,8 +424,9 @@ def ev_list(c):
 def test_delete_history_rules(c):
     from server import config
     login(c)
-    assert c.post("/api/v1/events/delete", json={"all": True}).status_code == 403   # người trực không được xóa
     pending = hold(c, "unreadable_in")                                              # lượt đang chờ duyệt
+    r = c.post("/api/v1/events/delete", json={"all": True, "dry_run": True})        # người trực cũng được xóa
+    assert r.status_code == 200 and r.json()["kept_hold"] == 1
     as_admin(c)
     evs = ev_list(c)
     lot = {s["id"] for s in c.get("/api/v1/sessions?status=IN").json()["items"]}

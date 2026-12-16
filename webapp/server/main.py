@@ -400,7 +400,7 @@ async def gate_manual_open(gate: str, body: ManualOpenIn, u=Depends(user_ok)):
 
 
 @api.post("/events/delete")
-async def delete_events(body: DeleteEventsIn, _=Depends(admin_ok)):
+async def delete_events(body: DeleteEventsIn, _=Depends(user_ok)):
     return logic.delete_events(body.event_ids, body.from_, body.to, body.all, body.dry_run)
 
 

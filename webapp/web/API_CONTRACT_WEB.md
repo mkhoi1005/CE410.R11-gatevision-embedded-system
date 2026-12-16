@@ -99,7 +99,7 @@ Chỉ thêm trường, không đổi trường cũ. Tiền tố `/api/v1`.
 | `GET /devices` | đăng nhập | Danh sách `Device`. [v2] |
 | `GET /gates` | đăng nhập | `{"items": [Gate, Gate]}` trạng thái hai thanh chắn. [ĐỀ XUẤT] |
 | `POST /gate/{gate}/manual-open` | đăng nhập | Mở chắn bằng tay, xem bên dưới. [ĐỀ XUẤT] |
-| `POST /events/delete` | admin | Xóa lịch sử theo lựa chọn / khoảng thời gian, xem bên dưới. [ĐỀ XUẤT] |
+| `POST /events/delete` | đã đăng nhập (admin, staff) | Xóa lịch sử theo lựa chọn / khoảng thời gian, xem bên dưới. [ĐỀ XUẤT] |
 | `GET /stats` | đăng nhập | Thống kê cơ bản, xem bên dưới. [v2] |
 | `GET /healthz` | công khai | `{"status": "ok"}`, không lộ chi tiết. [v2] |
 | `WS /ws/events` | đăng nhập | Đẩy thông điệp thời gian thực. [v2] |
@@ -134,7 +134,7 @@ Body:
 
 Phản hồi: 200 `{"event": Event, "gate": Gate}`. Lỗi: 422 `INVALID` (thiếu lý do), `INVALID_PLATE`, `INVALID_SESSION`; 409 `DUPLICATE_IN`; 409 `BARRIER_NOT_CLOSED` (chắn đang mở/giữ mở); 503 `BARRIER_UNAVAILABLE` (lớp biên không chạy, server **không** ghi lượt để tránh báo mở mà chắn không mở). Web không tự thử lại.
 
-### `POST /events/delete` [ĐỀ XUẤT, 16/12/2026] — xóa lịch sử (chỉ admin)
+### `POST /events/delete` [ĐỀ XUẤT, 16/12/2026] — xóa lịch sử (admin và staff, nhóm cho phép 16/12/2026)
 
 Giống "xóa lịch sử duyệt web": xóa theo danh sách đã chọn hoặc theo khoảng thời gian. Body (chọn **đúng một** cách):
 ```json
@@ -155,7 +155,7 @@ Phản hồi 200:
 {"dry_run": false, "deleted_events": 40, "deleted_sessions": 18, "deleted_alerts": 6,
  "kept_hold": 1, "kept_in_lot": 3, "freed_bytes": 2048000, "deleted_ids": [12, 13]}
 ```
-Lỗi: 403 `FORBIDDEN` (không phải admin), 422 `INVALID` (không chọn cách xóa, chọn hai cách, khoảng thời gian sai, quá 1000 id). Sau khi xóa thật, server đẩy WS `events_deleted` `{"ids": [...]}`.
+Lỗi: 401 `UNAUTHORIZED` (chưa đăng nhập), 422 `INVALID` (không chọn cách xóa, chọn hai cách, khoảng thời gian sai, quá 1000 id). Sau khi xóa thật, server đẩy WS `events_deleted` `{"ids": [...]}`.
 
 ### `GET /stats` [ĐỀ XUẤT, v2 chưa định nghĩa]
 ```json
