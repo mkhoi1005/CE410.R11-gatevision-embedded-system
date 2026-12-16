@@ -39,6 +39,17 @@ VARIANTS = [
 ]
 
 
+def pad_canvas(img, k: float, fill: int = 110):
+    """Đặt ảnh vào giữa một nền xám to gấp k lần (mỗi chiều), trả (nền, (lệch x, lệch y)).
+    Detector thu cả nền về cùng imgsz nên biển trong ảnh nhỏ đi k lần."""
+    h, w = img.shape[:2]
+    H, W = int(round(h * k)), int(round(w * k))
+    canvas = np.full((H, W) + img.shape[2:], fill, dtype=img.dtype)
+    oy, ox = (H - h) // 2, (W - w) // 2
+    canvas[oy:oy + h, ox:ox + w] = img
+    return canvas, (ox, oy)
+
+
 def _ensure_plate_ocr_path():
     """Đảm bảo tìm thấy webapp/plate_ocr.py ngay cả khi chạy server từ thư mục khác."""
     if "plate_ocr" in sys.modules:
@@ -74,6 +85,7 @@ class Recognizer:
     def __init__(self):
         self._det = None
         self._ocr = None
+        self.last_zoom = 1.0      # mức thu nhỏ của lần phát hiện gần nhất (1 = ảnh gốc)
 
     # ------------------------------------------------------------ nạp model
     def load(self):
@@ -110,19 +122,41 @@ class Recognizer:
 
     # ------------------------------------------------------------ bước 3
     def _detect(self, img_bgr):
-        """Trả về danh sách (box, det_conf) đã xếp theo thứ tự sẽ đem đi OCR."""
-        r = self._det.predict(img_bgr, imgsz=config.DET_IMGSZ, conf=config.DET_CONF,
-                              device="cpu", verbose=False)[0]
-        if not len(r.boxes):
+        """Trả về danh sách (box, det_conf) đã xếp theo thứ tự sẽ đem đi OCR.
+
+        Không thấy box nào thì thử lại trên ảnh đã thu nhỏ (config.DET_ZOOM_OUT)."""
+        boxes, confs = self._predict(img_bgr)
+        self.last_zoom = 1.0
+        if not len(boxes):
+            for k in config.DET_ZOOM_OUT:
+                canvas, (ox, oy) = pad_canvas(img_bgr, k)
+                boxes, confs = self._predict(canvas)
+                if len(boxes):
+                    h, w = img_bgr.shape[:2]
+                    boxes = boxes - np.array([ox, oy, ox, oy], dtype=boxes.dtype)
+                    boxes[:, [0, 2]] = boxes[:, [0, 2]].clip(0, w)
+                    boxes[:, [1, 3]] = boxes[:, [1, 3]].clip(0, h)
+                    keep = (boxes[:, 2] - boxes[:, 0] > 4) & (boxes[:, 3] - boxes[:, 1] > 4)
+                    boxes, confs = boxes[keep], confs[keep]
+                if len(boxes):
+                    self.last_zoom = k
+                    _log(f"[ai] không thấy biển ở ảnh gốc, thấy sau khi thu nhỏ x{k:g}")
+                    break
+        if not len(boxes):
             return []
-        boxes = r.boxes.xyxy.cpu().numpy()
-        confs = r.boxes.conf.cpu().numpy()
         if config.DET_PICK == "conf":
             order = np.argsort(-confs)
         else:   # "area": xe đang dừng sát thanh chắn thì biển của nó to nhất khung
             area = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
             order = np.argsort(-area)
         return [(tuple(float(v) for v in boxes[k]), float(confs[k])) for k in order]
+
+    def _predict(self, img_bgr):
+        r = self._det.predict(img_bgr, imgsz=config.DET_IMGSZ, conf=config.DET_CONF,
+                              device="cpu", verbose=False)[0]
+        if not len(r.boxes):
+            return np.zeros((0, 4), np.float32), np.zeros((0,), np.float32)
+        return r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy()
 
     # ------------------------------------------------------------ bước 4 + 5 trên một box
     def _prepare(self, img_bgr, box, variant: int):

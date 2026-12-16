@@ -51,6 +51,15 @@ GROUND_TRUTH_G4 = {
     "4.jpg": ("29-MĐ1 000.20", "Biển xe máy điện có ký tự 'Đ' (5 ký tự dòng trên)"),
     "goc_nghieg.jpg": ("30-T4 1975", "Chụp quá cận và nghiêng góc lớn (~15 độ)"),
     "xe_thieu_sang.jpg": ("29-L1 438.83", "Ban đêm thiếu sáng, nghiêng, có cờ đỏ bên trái"),
+    # Bổ sung 2026-12-16: ảnh biển chụp trực tiếp, đa số là biển rời chụp cận
+    "Bien_sang_3.jpg": ("54-L1 9999", "Biển gắn trên xe, chụp từ phía sau (giống cảnh cổng thật)"),
+    "Bien_sang_2.jpg": ("29-C1 999.99", "Biển rời trong túi nilon trên bàn gỗ, còn lề rộng"),
+    "Bien_5.jpg": ("30-T4 1975", "Biển rời cận cảnh, chính diện (cùng biển với goc_nghieg.jpg)"),
+    "Bien_6.jpg": ("51-T3 2000", "Biển rời cận, biển chiếm ~85% khung hình"),
+    "Bien_sang.jpg": ("29-T8 2843", "Biển rời cận, nền xanh, sáng đều"),
+    "Bien_choi_2.jpg": ("59-V1 793.79", "Biển cận, có vệt chói/phản sáng nhẹ"),
+    "bien_choi.jpg": ("59-T1 555.55", "Biển cận, hơi chói, có logo watermark"),
+    "Bien_moi_1.jpg": ("86-AA 081.99", "Biển mới seri 2 chữ (AA), còn bọc nilon, chụp cận"),
 }
 
 
@@ -659,31 +668,43 @@ def run_scenario_cases(cli: WebClient, groups: dict[str, list[Path]], dev_mode: 
             ok, plate=res_ev.get("plate", ""), elapsed_ms=ms,
             event_id=ev.get("event_id") if ev else None, gate="IN")
 
-    # TC-13: Ảnh góc nghiêng/cận (goc_nghieg.jpg): vào nhập tay 30-T4 1975 -> ra cũng nghiêng (HOLD) -> chọn phiên đóng
-    if "goc_nghieg.jpg" in g4:
-        _, ev_in, ms1 = cli.submit_images("IN", [g4["goc_nghieg.jpg"]])
-        c1, ov1 = cli.json_req("POST", "/api/v1/gate/IN/override",
-                               {"event_id": ev_in["event_id"], "action": "PASS", "manual_plate": "30T4-1975"}) if ev_in else (0, {})
-        if c1 == 200:
-            cli.wait_barrier("IN", "OPEN", timeout=3.0)
-            cli.send_c2("IN")
-            cli.wait_barrier("IN", "CLOSED", timeout=5.0)
-        sid = (ov1.get("event") or {}).get("session_id")
-        _, ev_out, ms2 = cli.submit_images("OUT", [g4["goc_nghieg.jpg"]])
-        c2, _ = cli.json_req("POST", "/api/v1/gate/OUT/override",
-                             {"event_id": ev_out["event_id"], "action": "PASS", "session_id": sid}) if (ev_out and sid) else (0, {})
-        if c2 == 200:
-            cli.wait_barrier("OUT", "OPEN", timeout=3.0)
-            cli.send_c2("OUT")
-            cli.wait_barrier("OUT", "CLOSED", timeout=5.0)
-        _, sess = cli.json_req("GET", "/api/v1/sessions?plate=30T41975&limit=1")
-        closed = bool(sess.get("items") and sess["items"][0]["id"] == sid and sess["items"][0]["status"] == "OUT")
-        ok = bool(ev_in and ev_in["decision"] == "HOLD" and c1 == 200
-                  and ev_out and ev_out["decision"] == "HOLD" and c2 == 200 and closed)
-        add("TC-13", "Nhóm 4 (Góc nghiêng)", "goc_nghieg.jpg vào/ra đều HOLD -> nhập tay vào & chọn phiên đóng ra",
-            "Vào mở '30-T4 1975', ra chọn phiên đóng OUT",
+    # TC-13: Ảnh vào/ra đều khó đọc -> người trực nhập tay lượt vào, chọn phiên để đóng lượt ra.
+    # Từ 12/2026 có bước thu nhỏ ảnh dự phòng nên goc_nghieg.jpg đã tự đọc được; dùng 3.jpg (chụp rất
+    # cận, OCR còn đọc nhầm nên vẫn HOLD) để luồng nhập tay vẫn được kiểm tra. Nếu sau này AI tự đọc
+    # đúng ảnh này thì lượt đó phải ra ĐÚNG biển thật mới đạt.
+    tc13_img, tc13_gt, tc13_manual = "3.jpg", "18-L1 116.54", "18L1-11654"
+    if tc13_img in g4:
+        _, ev_in, ms1 = cli.submit_images("IN", [g4[tc13_img]])
+        c1, sid = 0, None
+        if ev_in and ev_in["decision"] == "HOLD":
+            c1, ov1 = cli.json_req("POST", "/api/v1/gate/IN/override",
+                                   {"event_id": ev_in["event_id"], "action": "PASS", "manual_plate": tc13_manual})
+            if c1 == 200:
+                cli.wait_barrier("IN", "OPEN", timeout=3.0)
+                cli.send_c2("IN")
+                cli.wait_barrier("IN", "CLOSED", timeout=5.0)
+            sid = (ov1.get("event") or {}).get("session_id")
+        elif ev_in and ev_in.get("plate") == tc13_gt:
+            c1, sid = 200, ev_in.get("session_id")
+        _, ev_out, ms2 = cli.submit_images("OUT", [g4[tc13_img]])
+        c2 = 0
+        if ev_out and sid and ev_out["decision"] == "HOLD":
+            c2, _ = cli.json_req("POST", "/api/v1/gate/OUT/override",
+                                 {"event_id": ev_out["event_id"], "action": "PASS", "session_id": sid})
+            if c2 == 200:
+                cli.wait_barrier("OUT", "OPEN", timeout=3.0)
+                cli.send_c2("OUT")
+                cli.wait_barrier("OUT", "CLOSED", timeout=5.0)
+        elif ev_out and ev_out.get("plate") == tc13_gt:
+            c2 = 200
+        _, sess = cli.json_req("GET", "/api/v1/sessions?plate=" + tc13_manual.replace("-", "") + "&limit=1")
+        closed = bool(sid and sess.get("items") and sess["items"][0]["id"] == sid and sess["items"][0]["status"] == "OUT")
+        ok = bool(c1 == 200 and c2 == 200 and closed)
+        add("TC-13", "Nhóm 4 (Chụp rất cận)", f"{tc13_img} vào/ra HOLD -> nhập tay vào & chọn phiên đóng ra",
+            f"Vào mở '{tc13_gt}', ra đóng đúng phiên OUT",
+            f"AI vào={ev_in.get('decision') if ev_in else '-'}, AI ra={ev_out.get('decision') if ev_out else '-'}, "
             f"c1={c1}, c2={c2}, closed={closed}",
-            ok, plate="30-T4 1975", elapsed_ms=ms1 + ms2,
+            ok, plate=tc13_gt, elapsed_ms=ms1 + ms2,
             event_id=ev_out.get("event_id") if ev_out else None, gate="OUT")
 
     # TC-14: Đa khung hình cứu lượt khó [xe_thieu_sang, goc_nghieg, 2.jpg] -> khung 3 cứu thành công
@@ -821,7 +842,7 @@ def print_and_save(results: list[CaseResult], roundtrips: list[VehicleRoundTrip]
         "  1. Xe máy VN chuẩn (`01_xe_may_greenparking`): **8/8** đọc đúng biển ở cả VÀO & RA, đóng phiên chính xác.",
         "  2. Xe hơi VN (`02_xe_hoi_vietnam` — ngoài phạm vi): **8/8** bị chặn an toàn (`HOLD / UNREADABLE`) cả VÀO & RA.",
         "  3. Xe nước khác (`03_xe_nuoc_khac` — ngoài phạm vi): **8/8** bị chặn an toàn (`HOLD / UNREADABLE`) cả VÀO & RA.",
-        f"  4. Xe máy VN điều kiện khác (`04_xe_may_vn_khac` — ánh sáng/góc nghiêng/xe điện): **{g4_exact}/6** tự mở đúng biển thật, **{g4_hold}/6** chặn an toàn (`SAFE-HOLD`), **{g4_fail}/6** bị False Accept (tự mở với biển sai).",
+        f"  4. Xe máy VN điều kiện khác (`04_xe_may_vn_khac` — ánh sáng/góc nghiêng/xe điện): **{g4_exact}/{len(g4_rts)}** tự mở đúng biển thật, **{g4_hold}/{len(g4_rts)}** chặn an toàn (`SAFE-HOLD`), **{g4_fail}/{len(g4_rts)}** bị False Accept (tự mở với biển sai).",
         "",
         "## 1. Thống kê Timing từng chặng",
         "",
@@ -844,7 +865,7 @@ def print_and_save(results: list[CaseResult], roundtrips: list[VehicleRoundTrip]
             f"| Tổng trên server/Pi (`tong_tren_pi_ms`) | {_stats_row(extract(moto_stable, 'tong_tren_pi_ms'))} | ≤ 2000 ms (cả chu trình ≤ 3000 ms) |",
             f"| Tổng E2E qua HTTP API (`e2e_api_ms`) | {_stats_row([float(r.elapsed_ms) for r in moto_stable])} | — |",
             "",
-            "### B. Nhóm Xe máy VN điều kiện khác (`04_xe_may_vn_khac` — 12 lượt VÀO/RA)",
+            f"### B. Nhóm Xe máy VN điều kiện khác (`04_xe_may_vn_khac` — {len(g4_rts) * 2} lượt VÀO/RA)",
             "",
             "| Chặng | Min (ms) | Trung bình (ms) | Trung vị (ms) | P95 (ms) | Max (ms) |",
             "|---|---|---|---|---|---|",
@@ -916,7 +937,8 @@ def print_and_save(results: list[CaseResult], roundtrips: list[VehicleRoundTrip]
         "- **Đọc 3-5 lần cho mỗi xe:** mỗi lượt đọc biển ít nhất 3 lần (khung khác nhau hoặc cách xử lý ảnh khác nhau: nắn thẳng / ảnh gốc / nới vùng cắt / tăng tương phản), chỉ mở chắn khi >= 3 lần cùng ra một biển hợp lệ, chiếm quá nửa, không có biển đối thủ >= 2 phiếu. Khung trùng nhau chỉ tính một phiếu (sửa lỗi cũ `TC-16`).",
         "- **Không đọc được thì không cho qua:** không đạt đồng thuận -> `HOLD / UNREADABLE`, chắn hạ, chờ người trực.",
         "- **Biển xe máy điện `29-MĐ1 000.20` (`4.jpg`):** bộ từ vựng OCR không có chữ `Đ` nên không thể đọc đúng; nhờ bỏ phiếu nhiều lần, các lần đọc ra `29-M1` / `29-H1` không đồng thuận -> HOLD thay vì tự mở nhầm như bản cũ.",
-        "- **Góc chụp quá cận / nghiêng mạnh (`3.jpg`, `goc_nghieg.jpg`):** detector có thể bỏ sót biển; hệ thống vẫn giữ `HOLD` để người trực nhập tay.",
+        "- **Biển quá sát camera (biển chiếm 50-90% khung, các ảnh `Bien_*.jpg`, `goc_nghieg.jpg`):** detector chỉ quen biển nhỏ (~3% khung) nên ở ảnh gốc không thấy biển. Bước **thu nhỏ ảnh dự phòng** (`GV_DET_ZOOM_OUT`, mặc định `2,4`; đặt `0` để tắt) chỉ chạy khi lần phát hiện đầu không ra box nào: đặt ảnh vào giữa nền xám to gấp 2 rồi 4 lần và phát hiện lại, dừng ở mức đầu tiên thấy biển. Xe có biển bình thường không tốn thêm; khung không có biển tốn thêm tối đa 2 lần phát hiện.",
+        "- **Chụp rất cận và chéo (`3.jpg`):** OCR còn đọc nhầm nên không đồng thuận -> `HOLD` để người trực nhập tay (`TC-13`).",
         "",
         "## 6. Tệp dữ liệu chi tiết đi kèm",
         "- [`ket_qua_testcase.csv`](ket_qua_testcase.csv) — Toàn bộ kết quả từng testcase.",

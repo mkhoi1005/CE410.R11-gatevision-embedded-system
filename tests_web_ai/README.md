@@ -6,12 +6,14 @@ Thư mục này chứa bộ ảnh mẫu và kết quả kiểm chứng toàn b�
 - [`images/01_xe_may_greenparking/`](images/01_xe_may_greenparking/) — 8 ảnh xe máy Việt Nam (trong phạm vi đề tài, kỳ vọng tự động đọc biển & mở cổng cả lượt VÀO và RA).
 - [`images/02_xe_hoi_vietnam/`](images/02_xe_hoi_vietnam/) — 8 ảnh xe hơi Việt Nam từ `CarTGMT` (ngoài phạm vi đề tài, kỳ vọng hệ thống chặn an toàn ở `HOLD / UNREADABLE`).
 - [`images/03_xe_nuoc_khac/`](images/03_xe_nuoc_khac/) — 8 ảnh xe nước ngoài (`xe_ando`, `xe_anh`, `xe_indo`, `xe_malaysia`, `xe_My`, `xe_nhat`, `xe_SUV`, `xe_trung` — ngoài phạm vi, kỳ vọng chặn an toàn ở `HOLD / UNREADABLE`).
-- [`images/04_xe_may_vn_khac/`](images/04_xe_may_vn_khac/) — 6 ảnh xe máy Việt Nam ở điều kiện khác (ánh sáng yếu, góc nghiêng, cự ly quá cận, biển xe máy điện `MĐ1`) kèm Ground Truth để kiểm tra độ bền AI và các trường hợp PASS / SAFE-HOLD / FAIL.
+- [`images/04_xe_may_vn_khac/`](images/04_xe_may_vn_khac/) — 14 ảnh xe máy Việt Nam ở điều kiện khác (ánh sáng yếu, góc nghiêng, cự ly quá cận, chói, biển rời chụp cận, biển xe máy điện `MĐ1`, seri 2 chữ `AA`) kèm Ground Truth để kiểm tra độ bền AI và các trường hợp PASS / SAFE-HOLD / FAIL.
 - [`results/BAO_CAO_TEST_WEB_AI.md`](results/BAO_CAO_TEST_WEB_AI.md) — Báo cáo tổng hợp PASS/FAIL, bảng vào–ra từng xe và thống kê timing từng chặng.
 - [`results/ket_qua_testcase.csv`](results/ket_qua_testcase.csv) — Bảng kết quả chi tiết từng testcase.
 - [`results/timing_chi_tiet.csv`](results/timing_chi_tiet.csv) — Số đo chi tiết từng chặng (`detect_ms`, `ocr_ms`, `nghiep_vu_ms`, `tong_tren_pi_ms`, độ tin cậy, đồng thuận).
 
 ## 2. Cách chạy lại toàn bộ bộ test
+
+> Muốn xoá bớt lượt xe/ảnh cũ đã lưu trước khi test lại: tắt server rồi chạy `python xoa_du_lieu.py` trong thư mục `webapp` (xem mục *Xoá bớt dữ liệu cũ* trong [README chính](../README.md)).
 
 ### Chạy tự động hoàn toàn (tự bật server tạm, không đụng DB chính):
 ```bash

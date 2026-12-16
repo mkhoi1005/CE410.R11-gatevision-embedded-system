@@ -64,17 +64,50 @@ Bắn thử 1 ảnh ngay trên Pi (mở cửa sổ SSH thứ 2):
 cd ~/CE410.R11-gatevision-embedded-system/webapp && source .venv/bin/activate
 python -m server.edge.tools.sim_node --gate IN --image ../tests_web_ai/images/01_xe_may_greenparking/0013_05647_b.jpg --wait-ai 3.0
 ```
-Chạy toàn bộ 76 testcase từ máy Windows bắn sang Pi:
+Chạy toàn bộ 92 testcase từ máy Windows bắn sang Pi:
 ```powershell
 cd D:\KTHTMT\CE410.R11-gatevision-web-moi\webapp
 python -u -m server.edge.tools.test_web_cases --base http://<IP_CUA_PI>:8000
 ```
 Xem timing và nhiệt độ CPU Pi: `cat webapp/server/data/timing_pi.csv`, `vcgencmd measure_temp`, `vcgencmd get_throttled`.
 
+### 4. Xoá bớt dữ liệu cũ (trước khi test lại)
+
+Mỗi lần chạy test ảnh hoặc chạy thật, server lưu thêm lượt xe ra/vào và ảnh vào `webapp/server/data/`. Script [`webapp/xoa_du_lieu.py`](webapp/xoa_du_lieu.py) xoá bớt phần này. Script chỉ dùng thư viện có sẵn của Python, không cần bật `.venv`, chạy được cả trên Pi và PC.
+
+1. **Tắt server trước** (Ctrl+C ở cửa sổ đang chạy `chay_web.sh`). Nếu server còn chạy ở cổng 8000, script sẽ cảnh báo.
+2. Chạy script trong thư mục `webapp`:
+   ```bash
+   cd ~/CE410.R11-gatevision-embedded-system/webapp
+   python3 xoa_du_lieu.py
+   ```
+   Trên PC: `cd D:\KTHTMT\CE410.R11-gatevision-web-moi\webapp` rồi `python xoa_du_lieu.py`.
+3. Script in thống kê (số lượt xe, số xe đang trong bãi, dung lượng ảnh) rồi cho chọn:
+   - `1` — **Xoá tất cả** lượt xe, phiên gửi xe, cảnh báo, ảnh và hàng đợi ảnh. Có hỏi thêm có xoá các file `timing*.csv` không.
+   - `2` — **Chỉ xoá dữ liệu cũ hơn N ngày**. Xe còn trong bãi luôn được giữ để cổng RA vẫn khớp được.
+   - `0` — Thoát, không xoá gì.
+4. Gõ `co` để xác nhận. Trước khi xoá, script tự sao lưu DB vào `webapp/server/data/sao_luu/` (muốn khôi phục thì tắt server, chép file sao lưu đè lên `server/data/gatevision.db`, xoá `gatevision.db-wal` và `gatevision.db-shm`).
+5. Bật lại server: `bash webapp/chay_web.sh` (nhớ giữ `GV_GPIO=mock` khi chỉ test, chưa gắn servo).
+
+**Luôn được giữ:** tài khoản đăng nhập, danh sách thiết bị ESP32.
+
+Chạy không cần menu (dùng trong script khác):
+| Lệnh | Tác dụng |
+|---|---|
+| `python3 xoa_du_lieu.py --tat-ca` | Xoá tất cả (vẫn hỏi `co`) |
+| `python3 xoa_du_lieu.py --tat-ca --xoa-timing` | Xoá tất cả kèm `timing*.csv` |
+| `python3 xoa_du_lieu.py --cu-hon 7` | Xoá dữ liệu cũ hơn 7 ngày |
+| `python3 xoa_du_lieu.py --tat-ca --dong-y` | Không hỏi lại |
+| `python3 xoa_du_lieu.py --khong-sao-luu` | Không sao lưu DB trước khi xoá |
+| `python3 xoa_du_lieu.py --data-dir <thu-muc>` | Khi server chạy với `GV_DATA_DIR` khác |
+
+Ghi chú: `test_web_cases --start-server` chạy trên server tạm nên không ghi vào dữ liệu chính. Khi bắn test sang server đang chạy với `GV_DEV=1`, bộ test tự gọi `/dev/sim/reset` trước khi chạy; script này dùng cho dữ liệu tích luỹ từ các lần chạy thật hoặc chạy với `GV_DEV=0`.
+
 ### Cơ chế nhận dạng
 
 - Ảnh biển số được **nắn thẳng** trước khi OCR ([`webapp/server/edge/deskew.py`](webapp/server/edge/deskew.py)).
 - Mỗi xe được **đọc 3–5 lần** (nhiều khung / nhiều cách xử lý ảnh), chỉ mở chắn khi ≥ 3 lần cùng ra một biển hợp lệ và chiếm quá nửa. Chỉnh bằng `GV_READS_MIN`, `GV_READS_MAX`, `GV_READ_MIN_AGREE`.
+- **Biển quá sát camera:** khi ảnh gốc không tìm thấy biển, hệ thống thu nhỏ ảnh ×2 rồi ×4 (đặt ảnh vào nền xám lớn hơn) và tìm lại, mỗi khung tối đa một lần. Xe có biển bình thường không chậm thêm. Tắt bằng `GV_DET_ZOOM_OUT=0`.
 - **Không đọc được biển thì không cho qua**: chắn giữ hạ (`HOLD / UNREADABLE`), người trực kiểm tra trên web.
 
 ## Cấu hình Wi-Fi cho ESP32-CAM

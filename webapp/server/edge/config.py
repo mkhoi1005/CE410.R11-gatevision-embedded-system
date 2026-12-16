@@ -51,6 +51,28 @@ OCR_REQUIRE_VALID = _b("GV_OCR_REQUIRE_VALID", "1")  # phải đúng khuôn bi�
 DET_PICK = os.environ.get("GV_DET_PICK", "area")
 DET_MAX_BOXES = _i("GV_DET_MAX_BOXES", 2)      # số box tối đa đem đi OCR trong một khung
 
+
+def _zoom_levels(raw: str) -> list[float]:
+    out = []
+    for s in raw.replace(";", ",").split(","):
+        try:
+            k = float(s)
+        except ValueError:
+            continue
+        if k > 1:
+            out.append(k)
+    return out[:2]          # tối đa 2 mức, để khung không có biển chỉ tốn thêm tối đa 2 lần phát hiện
+
+
+# Thu nhỏ ảnh dự phòng (12/2026): detector chỉ quen biển nhỏ (~3% khung hình). Khi camera đặt
+# sát, biển chiếm 50-90% khung và detector không thấy gì. Nên CHỈ KHI lần phát hiện đầu không
+# ra box nào, đặt ảnh vào giữa một nền xám to gấp k lần (biển nhỏ đi k lần) rồi phát hiện lại,
+# lần lượt từng mức trong GV_DET_ZOOM_OUT, dừng ở mức đầu tiên thấy biển. Box được quy về toạ
+# độ ảnh gốc nên các bước cắt/nắn/OCR và ba chốt chặn giữ nguyên. Mỗi khung chỉ phát hiện một
+# lần (read_frames dùng lại kết quả) nên chi phí thêm chỉ rơi vào khung không thấy biển.
+# Đặt GV_DET_ZOOM_OUT=0 để tắt.
+DET_ZOOM_OUT = _zoom_levels(os.environ.get("GV_DET_ZOOM_OUT", "2,4"))
+
 # Bỏ phiếu GIỮA CÁC KHUNG (mục 3.3.5 của báo cáo; alpr_pipeline.py còn ghi TODO).
 # Nút làn gửi tối đa MAX_FRAMES khung, khung nét nhất đứng đầu. Khối trung tâm đọc khung đầu
 # trước; chỉ khi khung đó TRƯỢT mới đọc tiếp các khung sau, và chỉ nhận khi có ít nhất
