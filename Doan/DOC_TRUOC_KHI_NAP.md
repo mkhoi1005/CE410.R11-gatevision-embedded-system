@@ -1,0 +1,80 @@
+# Hai bản firmware nút làn — GATE VISION
+
+Dựa trên `gatevision_node_in` của Khôi (nhánh `KHOI_DO_AN`), sửa cho khớp hai
+quyết định của nhóm ngày 15–16/12/2026.
+
+## Khác nhau giữa hai thư mục: ĐÚNG BA DÒNG trong `config.h`
+
+| | `gatevision_node_in` | `gatevision_node_out` |
+|---|---|---|
+| `DEVICE_ID` | `cam-a` | `cam-b` |
+| `GATE` | `IN` | `OUT` |
+| `WIFI_HOSTNAME` | `gatevision-in` | `gatevision-out` |
+
+Server phân biệt hai làn **chỉ bằng `device_id` và `gate`** gửi kèm mọi request,
+không nhìn IP hay MAC. Nạp nhầm là mọi lượt xe RA bị ghi thành lượt VÀO.
+
+Phần còn lại — `pins.h` và toàn bộ logic — giống hệt nhau.
+
+## Đã sửa gì so với bản trên nhánh KHOI_DO_AN
+
+### 1. Mỗi làn chỉ còn MỘT cảm biến
+
+Bản gốc đọc cảm biến thứ hai bằng `digitalRead(PIN_C2)` (chân 47 / chân 14 trên
+AI-Thinker), tức là cần thêm một E18-D80NK sau thanh chắn. Nhóm đã chốt mỗi làn
+một HC-SR04 — và chính `so_do_dau_noi/BANG_DAU_NOI.md` của Khôi cũng chỉ vẽ một
+cảm biến, ghi rõ "Không dùng E18-D80NK".
+
+Nay "xe đã qua" suy ra từ **chính cảm biến ở vạch dừng**:
+
+- khoảng cách giảm dưới 40 cm, giữ 250 ms → `C1_TRIGGER`, chụp ảnh
+- khoảng cách trở lại trên 50 cm, giữ 350 ms → `c1Present` hạ xuống
+- chờ thêm `C2_CLEAR_MS` = 300 ms → gửi `C2_PASSED`
+
+Vùng trễ 40–50 cm và hai mốc thời gian là của `c1Tick()` sẵn có, không phải viết
+thêm bộ lọc. Chờ thêm 300 ms để xe nhích lên rồi lùi lại không bị tính là đã qua.
+
+Đã xoá: `PIN_C2` (cả hai loại board), `C2_ACTIVE_LOW`, `C2_DEBOUNCE_MS`,
+`pinMode(PIN_C2, ...)`, và bộ chống dội riêng của C2.
+
+### 2. Không còn servo
+
+README bản gốc còn ghi "servo nối GPIO của Pi (`GV_PIN_IN=18`)". Nhóm đã bỏ servo;
+nhánh `edge-bo-servo` xoá hẳn biến đó khỏi lớp biên.
+
+Firmware **không phải sửa gì thêm** cho việc này: nó hỏi `/esp32/command` để đọc
+`barrier_open`, mà trường đó vẫn còn — nay mang nghĩa "Pi đang cho qua lượt này"
+thay vì "thanh chắn đang mở".
+
+## Đã kiểm chứng
+
+Trích nguyên văn hai hàm `c1Tick()` / `c2Tick()` từ `.ino` ra một bộ thử C++, giả lập
+cảm biến bằng thời gian và khoảng cách:
+
+| Kịch bản | Mong đợi | Kết quả |
+|---|---|---|
+| Một lượt xe bình thường | báo C2 đúng 1 lần | đạt — báo sau khi xe rời 680 ms |
+| Xe nhích lên rồi lùi lại 200 ms | KHÔNG báo sớm | đạt — chỉ báo khi xe đi hẳn |
+| Chưa `armC2()` (Pi chưa cho qua) | tuyệt đối không báo | đạt — 0 lần |
+
+Đã nạp lên bo thật ngày 16/12/2026: camera khởi tạo được, HC-SR04 báo có xe, node gửi
+được lên Pi. Khi lắp ngoài làn cần đo lại `C1_ENTER_CM` / `C1_EXIT_CM` theo bề ngang
+làn thật, và `C2_CLEAR_MS` theo tốc độ xe rời vạch.
+
+## Chân cảm biến — đã đổi theo bo thật (16/12/2026)
+
+Đế domino của bo ESP32-S3-CAM chỉ đưa ra: `EN TXD RXD IO19 IO20 IO0 GND 3V3`
+(trái) và `IO41 IO40 IO39 IO38 IO47 IO14 GND 5V` (phải). **Không có IO21** như
+bản gốc dùng.
+
+| Tín hiệu | Chân | Vì sao |
+|---|---|---|
+| TRIG | **IO14** | có trên domino, không trùng chân camera |
+| ECHO | **IO47** | nằm ngay cạnh IO14, đi dây gọn — **phải qua chia áp 1k/2k** |
+
+## Nạp
+
+Arduino IDE 2, board **ESP32S3 Dev Module**, PSRAM **OPI PSRAM**, Flash **16MB**,
+Partition **16M Flash (3MB APP/9.9MB FATFS)**, USB CDC On Boot **Enabled**.
+
+Nạp xong Serial 115200 phải in đúng tên cổng, rồi **dán nhãn lên bo ngay**.

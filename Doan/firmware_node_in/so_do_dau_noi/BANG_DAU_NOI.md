@@ -11,7 +11,7 @@ Mỗi làn có 1 ESP32-S3-N16R8 CAM và 1 cảm biến phát hiện xe. Chân GP
 | HC-SR04 | VCC | 5V của ESP32 | |
 | | GND | GND | |
 | | TRIG | GPIO 14 | |
-| | ECHO | GPIO 21 **qua chia áp** | ECHO → 1 kΩ → GPIO 21; GPIO 21 → 2 kΩ → GND |
+| | ECHO | GPIO 47 **qua chia áp** | ECHO → 1 kΩ → GPIO 47; GPIO 47 → 2 kΩ → GND |
 | Camera OV2640 | – | gắn sẵn | hướng vào biển, cách 0,4–1 m |
 
 Luồng: C1 thấy xe (< 40 cm) → ESP32 chụp biển số → gửi ảnh lên Pi → Pi đọc biển, ghi xe VÀO.
@@ -24,12 +24,15 @@ Luồng: C1 thấy xe (< 40 cm) → ESP32 chụp biển số → gửi ảnh lê
 | HC-SR04 | VCC | 5V của ESP32 | |
 | | GND | GND | |
 | | TRIG | GPIO 14 | |
-| | ECHO | GPIO 21 **qua chia áp** | ECHO → 1 kΩ → GPIO 21; GPIO 21 → 2 kΩ → GND |
+| | ECHO | GPIO 47 **qua chia áp** | ECHO → 1 kΩ → GPIO 47; GPIO 47 → 2 kΩ → GND |
 | Camera OV2640 | – | gắn sẵn | hướng vào biển, cách 0,4–1 m |
 
 Luồng: C2 thấy xe (< 40 cm) → ESP32 chụp biển số → gửi ảnh lên Pi → Pi đọc biển, ghi xe RA.
 
 Hai làn nối giống hệt nhau. Không dùng E18-D80NK.
+
+Đế domino của bo ESP32-S3-CAM chỉ đưa ra `EN TXD RXD IO19 IO20 IO0 GND 3V3` (trái)
+và `IO41 IO40 IO39 IO38 IO47 IO14 GND 5V` (phải) — **không có IO21**, nên ECHO đi IO47.
 
 Board AI-Thinker: TRIG → GPIO 12, ECHO → GPIO 13 (vẫn chia áp).
 

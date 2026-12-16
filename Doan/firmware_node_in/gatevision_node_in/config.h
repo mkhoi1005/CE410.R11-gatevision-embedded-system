@@ -37,11 +37,11 @@
 #define C1_CLEAR_MS          350      // phải trống liên tục 350 ms mới tính là xe đã rời
 #define C1_SAMPLE_MS         60       // chu kỳ đo HC-SR04 (>= 60 ms để tránh dội âm)
 
-// ============================================================ Cảm biến C2 (sau thanh chắn)
-// E18-D80NK ngõ ra NPN: có vật cản = mức THẤP (khớp GV_C2_ACTIVE_LOW=1 trên Pi)
-#define C2_ACTIVE_LOW        1
-#define C2_DEBOUNCE_MS       50       // khớp GV_C2_DEBOUNCE_S = 0.05
-#define C2_CLEAR_MS          300      // xe che C2 rồi C2 trống lại 300 ms = xe đã qua hẳn
+// ============================================================ Sự kiện "xe đã qua" (C2)
+// Mỗi làn CHỈ CÓ MỘT cảm biến (nhóm chốt 16/12/2026), và không còn thanh chắn.
+// "Xe đã qua" suy ra từ chính HC-SR04 ở trên: xe rời vạch dừng là coi như đã qua.
+// Không còn cảm biến thứ hai nên không còn C2_ACTIVE_LOW và C2_DEBOUNCE_MS.
+#define C2_CLEAR_MS          300      // chờ thêm sau khi C1 báo hết xe, cho chắc
 
 // ============================================================ Ảnh
 #define FRAMES_PER_PASS      3        // khớp GV_MAX_FRAMES = 3 của server
