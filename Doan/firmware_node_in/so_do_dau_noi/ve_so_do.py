@@ -58,7 +58,7 @@ def node(x0, title, dev, gate, kind, cname="C1", huong="vào"):
         text(hx, hy - 12, f"(siêu âm, phát hiện xe {huong})", 12, 400, fill=GRY)
         for yy, lb in ((470, "VCC"), (505, "TRIG"), (540, "ECHO"), (575, "GND")):
             pin(hx + 150, yy, lb, "right")
-        gp = ((420, "5V"), (445, "GND"), (505, "GPIO 14"), (540, "GPIO 21"))
+        gp = ((420, "5V"), (445, "GND"), (505, "GPIO 14"), (540, "GPIO 47"))
         line([(r5, 420), (r5, 470)], RED)
         line([(rg, 445), (rg, 625)], BLK)
         line([(hx + 150, 470), (r5, 470)], RED); dot(r5, 470, RED)
@@ -169,8 +169,9 @@ nx0, ny0 = 1000, 835
 box(nx0, ny0, 560, 160, "#fff", "#cbd5e1", 10, 1.2)
 text(nx0 + 16, ny0 + 26, "Lưu ý", 15, 700)
 notes = ["• Mỗi làn: GND của ESP32 và cảm biến nối chung.",
-         "• ECHO ra 5 V: bắt buộc chia áp 1 kΩ / 2 kΩ trước GPIO 21.",
-         "• Hai làn nối giống hệt nhau (TRIG 14, ECHO 21).",
+         "• ECHO ra 5 V: bắt buộc chia áp 1 kΩ / 2 kΩ trước GPIO 47.",
+         "• Hai làn nối giống hệt nhau (TRIG 14, ECHO 47).",
+         "• Bo trên đế domino chỉ có IO41/40/39/38/47/14 + GND/5V, KHÔNG có IO21.",
          "• AI-Thinker: TRIG→GPIO12, ECHO→GPIO13.",
          "• Không servo: chạy Pi với GV_GPIO=mock (chắn chỉ còn trên web)."]
 for i, s in enumerate(notes):

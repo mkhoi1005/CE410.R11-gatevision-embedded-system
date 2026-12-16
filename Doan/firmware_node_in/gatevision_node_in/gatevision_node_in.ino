@@ -463,6 +463,7 @@ static uint32_t c1Since = 0;        // thời điểm bắt đầu điều kiệ
 static bool c1Pending = false;
 static uint32_t c1LastSample = 0;
 static uint8_t c1Misses = 0;
+static uint32_t c1ClearedAt = 0;    // lúc c1Present vừa hạ xuống false (dùng cho C2)
 
 static float readUltrasonicCm() {
   digitalWrite(PIN_C1_TRIG, LOW);
@@ -501,39 +502,37 @@ static void c1Tick() {
   if (since(c1Since) >= (c1Present ? C1_CLEAR_MS : C1_STABLE_MS)) {
     c1Present = !c1Present;
     c1Pending = false;
+    if (!c1Present) c1ClearedAt = millis();
     Serial.printf("[C1] %s (%.0f cm)\n", c1Present ? "CÓ XE" : "hết xe", c1Cm);
   }
 }
 
-// =================================================================== cảm biến C2
-// Xe che C2 (đã qua thanh chắn) rồi C2 trống trở lại C2_CLEAR_MS = xe đã qua hẳn.
-static bool c2Blocked = false;      // mức đã chống dội
-static bool c2Raw = false;
-static uint32_t c2RawSince = 0;
-static bool c2Armed = false;        // chỉ đếm khi thanh chắn đang mở cho lượt này
+// =================================================================== sự kiện C2
+// MỖI LÀN CHỈ CÓ MỘT CẢM BIẾN (nhóm chốt 16/12/2026). Không có cảm biến thứ hai sau
+// thanh chắn - vì cũng không còn thanh chắn nào. Nên "xe đã qua" được suy ra từ CHÍNH
+// cảm biến HC-SR04 ở vạch dừng: xe còn đứng đó thì c1Present = true; xe đi khỏi thì
+// c1Tick() hạ cờ xuống sau khi đã thấy trống liên tục C1_CLEAR_MS.
+//
+// c1Tick() đã lọc vùng trễ và chống dội sẵn, nên ở đây không lọc lại; chỉ chờ thêm
+// C2_CLEAR_MS cho chắc là xe đi thật chứ không phải nhích lên rồi lùi lại.
+static bool c2Armed = false;        // chỉ đếm khi Pi đã cho qua lượt này
 static bool c2SawVehicle = false;
-static bool c2Passed = false;       // một lần: xe đã qua hẳn
+static bool c2Passed = false;       // một lần: xe đã rời vạch dừng
 
 static void c2Tick() {
-  bool raw = digitalRead(PIN_C2) == (C2_ACTIVE_LOW ? LOW : HIGH);
-  if (raw != c2Raw) { c2Raw = raw; c2RawSince = millis(); }
-  if (raw != c2Blocked && since(c2RawSince) >= C2_DEBOUNCE_MS) {
-    c2Blocked = raw;
-    Serial.printf("[C2] %s\n", c2Blocked ? "bị che" : "trống");
-  }
   if (!c2Armed) return;
-  if (c2Blocked) c2SawVehicle = true;
-  else if (c2SawVehicle && since(c2RawSince) >= C2_CLEAR_MS) {
-    c2Passed = true;
-    c2Armed = false;
-    c2SawVehicle = false;
-    Serial.println("[C2] Xe đã qua hẳn thanh chắn");
-  }
+  if (c1Present) { c2SawVehicle = true; return; }
+  if (!c2SawVehicle) return;                       // chưa từng thấy xe thì chưa tính
+  if (since(c1ClearedAt) < C2_CLEAR_MS) return;
+  c2Passed = true;
+  c2Armed = false;
+  c2SawVehicle = false;
+  Serial.println("[C2] Xe đã rời vạch dừng -> báo xe đã qua");
 }
 
 static void armC2() {
   c2Armed = true;
-  c2SawVehicle = c2Blocked;         // xe đã kịp che C2 trước khi ta thấy chắn mở
+  c2SawVehicle = c1Present;         // lúc Pi cho qua, xe thường vẫn còn ở vạch dừng
   c2Passed = false;
 }
 
@@ -696,7 +695,6 @@ void setup() {
 #else
   pinMode(PIN_C1_DIGITAL, INPUT_PULLUP);
 #endif
-  pinMode(PIN_C2, INPUT_PULLUP);     // E18-D80NK ngõ ra NPN cực thu hở -> cần kéo lên
 
   bool camOk = false;
   for (int i = 0; i < 3 && !camOk; i++) {

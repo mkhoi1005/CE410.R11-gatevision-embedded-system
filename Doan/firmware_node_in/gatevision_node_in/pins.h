@@ -35,7 +35,7 @@
 #define PIN_C1_TRIG     12
 #define PIN_C1_ECHO     13   // ECHO của HC-SR04 là 5 V -> qua cầu chia áp (1k/2k) về 3.3 V
 #define PIN_C1_DIGITAL  13   // dùng khi C1_ULTRASONIC = 0
-#define PIN_C2          14
+// Không còn PIN_C2: mỗi làn chỉ một cảm biến, "xe đã qua" suy ra từ chính cảm biến trên.
 
 #else
 // ---------------------------------------------------- ESP32-S3-N16R8 CAM (mặc định)
@@ -57,8 +57,13 @@
 #define PCLK_GPIO_NUM   13
 
 // Tránh chân camera (4-18), chân PSRAM Octal (35-37), USB (19-20) và UART0 (43-44).
+// Bo ESP32-S3-CAM trên đế domino của nhóm CHỈ đưa ra các chân:
+//   trái: EN, TXD, RXD, IO19, IO20, IO0, GND, 3V3
+//   phải: IO41, IO40, IO39, IO38, IO47, IO14, GND, 5V
+// Không có IO21. Chọn IO14 (TRIG) và IO47 (ECHO) vì hai chân này nằm cạnh nhau
+// ở hàng domino bên phải, và đều không trùng chân camera / PSRAM / USB / UART0.
 #define PIN_C1_TRIG     14
-#define PIN_C1_ECHO     21   // ECHO của HC-SR04 là 5 V -> qua cầu chia áp (1k/2k) về 3.3 V
-#define PIN_C1_DIGITAL  21   // dùng khi C1_ULTRASONIC = 0
-#define PIN_C2          47
+#define PIN_C1_ECHO     47   // ECHO của HC-SR04 là 5 V -> qua cầu chia áp (1k/2k) về 3.3 V
+#define PIN_C1_DIGITAL  47   // dùng khi C1_ULTRASONIC = 0
+// Không còn PIN_C2: mỗi làn chỉ một cảm biến, "xe đã qua" suy ra từ chính cảm biến trên.
 #endif

@@ -58,7 +58,7 @@
 <circle cx="380" cy="505" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
 <text x="390" y="510" font-size="13" font-weight="600" text-anchor="start" fill="#111">GPIO 14</text>
 <circle cx="380" cy="540" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<text x="390" y="545" font-size="13" font-weight="600" text-anchor="start" fill="#111">GPIO 21</text>
+<text x="390" y="545" font-size="13" font-weight="600" text-anchor="start" fill="#111">GPIO 47</text>
 <polyline points="240,420 380,420" fill="none" stroke="#d62828" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="262,445 380,445" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <rect x="630" y="410" width="118" height="70" rx="8" fill="#fff" stroke="#333" stroke-width="1.6"/>
@@ -118,7 +118,7 @@
 <circle cx="1180" cy="505" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
 <text x="1190" y="510" font-size="13" font-weight="600" text-anchor="start" fill="#111">GPIO 14</text>
 <circle cx="1180" cy="540" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<text x="1190" y="545" font-size="13" font-weight="600" text-anchor="start" fill="#111">GPIO 21</text>
+<text x="1190" y="545" font-size="13" font-weight="600" text-anchor="start" fill="#111">GPIO 47</text>
 <polyline points="1040,420 1180,420" fill="none" stroke="#d62828" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="1062,445 1180,445" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <rect x="1430" y="410" width="118" height="70" rx="8" fill="#fff" stroke="#333" stroke-width="1.6"/>
@@ -155,8 +155,9 @@
 <rect x="1000" y="835" width="560" height="160" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.2"/>
 <text x="1016" y="861" font-size="15" font-weight="700" text-anchor="start" fill="#111">Lưu ý</text>
 <text x="1016" y="887" font-size="13" font-weight="400" text-anchor="start" fill="#111">• Mỗi làn: GND của ESP32 và cảm biến nối chung.</text>
-<text x="1016" y="906" font-size="13" font-weight="400" text-anchor="start" fill="#111">• ECHO ra 5 V: bắt buộc chia áp 1 kΩ / 2 kΩ trước GPIO 21.</text>
-<text x="1016" y="925" font-size="13" font-weight="400" text-anchor="start" fill="#111">• Hai làn nối giống hệt nhau (TRIG 14, ECHO 21).</text>
-<text x="1016" y="944" font-size="13" font-weight="400" text-anchor="start" fill="#111">• AI-Thinker: TRIG→GPIO12, ECHO→GPIO13.</text>
-<text x="1016" y="963" font-size="13" font-weight="400" text-anchor="start" fill="#111">• Không servo: chạy Pi với GV_GPIO=mock (chắn chỉ còn trên web).</text>
+<text x="1016" y="906" font-size="13" font-weight="400" text-anchor="start" fill="#111">• ECHO ra 5 V: bắt buộc chia áp 1 kΩ / 2 kΩ trước GPIO 47.</text>
+<text x="1016" y="925" font-size="13" font-weight="400" text-anchor="start" fill="#111">• Hai làn nối giống hệt nhau (TRIG 14, ECHO 47).</text>
+<text x="1016" y="944" font-size="13" font-weight="400" text-anchor="start" fill="#111">• Bo trên đế domino chỉ có IO41/40/39/38/47/14 + GND/5V, KHÔNG có IO21.</text>
+<text x="1016" y="963" font-size="13" font-weight="400" text-anchor="start" fill="#111">• AI-Thinker: TRIG→GPIO12, ECHO→GPIO13.</text>
+<text x="1016" y="982" font-size="13" font-weight="400" text-anchor="start" fill="#111">• Không servo: chạy Pi với GV_GPIO=mock (chắn chỉ còn trên web).</text>
 </svg>
