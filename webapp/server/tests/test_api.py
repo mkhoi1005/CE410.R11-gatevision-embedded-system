@@ -408,3 +408,70 @@ def test_plate_electric_bike_manual_entry(c):
     ev = hold(c, "unreadable_out")      # xe ra: chọn đúng phiên đó
     r = c.post("/api/v1/gate/OUT/override", json={"event_id": ev["event_id"], "action": "PASS", "session_id": s[0]["id"]})
     assert r.status_code == 200 and not c.get("/api/v1/sessions?status=IN&plate=29mđ1").json()["items"]
+
+
+# ---------- xóa lịch sử kiểu trình duyệt (16/12/2026) ----------
+def as_admin(c):
+    c.post("/api/v1/auth/logout")
+    login(c, "admin", "admin123")
+    c.post("/api/v1/users/me/password", json={"old_password": "admin123", "new_password": "matkhau-moi-1"})
+
+
+def ev_list(c):
+    return c.get("/api/v1/events?limit=200").json()["items"]
+
+
+def test_delete_history_rules(c):
+    from server import config
+    login(c)
+    assert c.post("/api/v1/events/delete", json={"all": True}).status_code == 403   # người trực không được xóa
+    pending = hold(c, "unreadable_in")                                              # lượt đang chờ duyệt
+    as_admin(c)
+    evs = ev_list(c)
+    lot = {s["id"] for s in c.get("/api/v1/sessions?status=IN").json()["items"]}
+    in_lot_ev = [e["event_id"] for e in evs if e["session_id"] in lot]
+    assert in_lot_ev
+    # sai cách gọi
+    assert c.post("/api/v1/events/delete", json={}).json()["error"]["code"] == "INVALID"
+    assert c.post("/api/v1/events/delete", json={"all": True, "event_ids": [1]}).json()["error"]["code"] == "INVALID"
+    assert c.post("/api/v1/events/delete", json={"from": "2026-12-02T00:00:00Z", "to": "2026-12-01T00:00:00Z"}).json()["error"]["code"] == "INVALID"
+    # đếm trước: không xóa gì
+    n0 = len(evs)
+    dr = c.post("/api/v1/events/delete", json={"all": True, "dry_run": True}).json()
+    assert dr["dry_run"] and dr["kept_hold"] == 1 and dr["kept_in_lot"] == len(in_lot_ev)
+    assert dr["deleted_events"] == n0 - 1 - len(in_lot_ev) and len(ev_list(c)) == n0
+    # xóa một lượt đã chọn: ảnh biến mất khỏi đĩa
+    # lượt không gắn phiên nào (ví dụ xe ra không khớp) -> ảnh không còn ai dùng
+    victim = next(e for e in evs if e["session_id"] is None and e["event_id"] != pending["event_id"] and e["image_url"])
+    d = config.data_dir() / "media" / "events" / str(victim["event_id"])
+    assert d.is_dir()
+    r = c.post("/api/v1/events/delete", json={"event_ids": [victim["event_id"], pending["event_id"]]}).json()
+    assert r["deleted_events"] == 1 and r["kept_hold"] == 1 and r["deleted_ids"] == [victim["event_id"]]
+    assert not d.exists() and r["freed_bytes"] > 0
+    # số "sẽ giải phóng" lúc xem trước khớp số giải phóng thật
+    pv = c.post("/api/v1/events/delete", json={"all": True, "dry_run": True}).json()
+    assert c.post("/api/v1/events/delete", json={"all": True}).json()["freed_bytes"] == pv["freed_bytes"]
+    assert c.get(f"/api/v1/events/{victim['event_id']}").status_code == 404
+    # (đã xóa toàn bộ ở trên) còn đúng lượt chờ duyệt + lượt của xe trong bãi; xe trong bãi giữ nguyên; phiên đã ra bị dọn
+    left = {e["event_id"] for e in ev_list(c)}
+    assert left == {pending["event_id"], *in_lot_ev}
+    assert {s["id"] for s in c.get("/api/v1/sessions?status=IN").json()["items"]} == lot
+    assert not c.get("/api/v1/sessions?status=OUT").json()["items"]
+    for s in c.get("/api/v1/sessions?status=IN").json()["items"]:   # ảnh lúc vào của xe trong bãi vẫn mở được
+        if s["image_in_url"]:
+            assert c.get(s["image_in_url"]).status_code == 200
+    # xe trong bãi vẫn ra được bình thường sau khi xóa
+    sim(c, "out_ok")
+    assert ev_list(c)[0]["decision"] == "OPEN"
+
+
+def test_delete_history_by_time_range(c):
+    as_admin(c)
+    evs = ev_list(c)
+    times = sorted(e["time"] for e in evs)
+    mid = times[len(times) // 2]
+    r = c.post("/api/v1/events/delete", json={"to": mid, "dry_run": True}).json()
+    older = [e for e in evs if e["time"] <= mid]
+    assert r["deleted_events"] + r["kept_hold"] + r["kept_in_lot"] == len(older)
+    c.post("/api/v1/events/delete", json={"to": mid})
+    assert all(e["time"] > mid or e["session_id"] for e in ev_list(c))

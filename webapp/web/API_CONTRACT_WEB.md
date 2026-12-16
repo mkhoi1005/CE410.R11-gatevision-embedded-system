@@ -99,6 +99,7 @@ Chỉ thêm trường, không đổi trường cũ. Tiền tố `/api/v1`.
 | `GET /devices` | đăng nhập | Danh sách `Device`. [v2] |
 | `GET /gates` | đăng nhập | `{"items": [Gate, Gate]}` trạng thái hai thanh chắn. [ĐỀ XUẤT] |
 | `POST /gate/{gate}/manual-open` | đăng nhập | Mở chắn bằng tay, xem bên dưới. [ĐỀ XUẤT] |
+| `POST /events/delete` | admin | Xóa lịch sử theo lựa chọn / khoảng thời gian, xem bên dưới. [ĐỀ XUẤT] |
 | `GET /stats` | đăng nhập | Thống kê cơ bản, xem bên dưới. [v2] |
 | `GET /healthz` | công khai | `{"status": "ok"}`, không lộ chi tiết. [v2] |
 | `WS /ws/events` | đăng nhập | Đẩy thông điệp thời gian thực. [v2] |
@@ -133,6 +134,29 @@ Body:
 
 Phản hồi: 200 `{"event": Event, "gate": Gate}`. Lỗi: 422 `INVALID` (thiếu lý do), `INVALID_PLATE`, `INVALID_SESSION`; 409 `DUPLICATE_IN`; 409 `BARRIER_NOT_CLOSED` (chắn đang mở/giữ mở); 503 `BARRIER_UNAVAILABLE` (lớp biên không chạy, server **không** ghi lượt để tránh báo mở mà chắn không mở). Web không tự thử lại.
 
+### `POST /events/delete` [ĐỀ XUẤT, 16/12/2026] — xóa lịch sử (chỉ admin)
+
+Giống "xóa lịch sử duyệt web": xóa theo danh sách đã chọn hoặc theo khoảng thời gian. Body (chọn **đúng một** cách):
+```json
+{"event_ids": [12, 13]}
+{"from": "2026-12-16T02:00:00Z", "to": "2026-12-16T03:00:00Z"}
+{"all": true}
+```
+Thêm `"dry_run": true` để chỉ đếm, không xóa (web dùng để hiện "sẽ xóa bao nhiêu" trước khi người dùng bấm).
+
+Luật (để không phá nghiệp vụ):
+- **Giữ lại** lượt đang chờ duyệt (`decision = HOLD`, chưa có `resolution`): thanh chắn đang đợi người trực.
+- **Giữ lại** lượt gắn với phiên còn trong bãi (`lot_sessions.status = IN`): cổng RA cần phiên đó để khớp biển.
+- Xóa kèm: cảnh báo của các lượt bị xóa; phiên đã RA không còn lượt nào trỏ tới; ảnh `media/events/<id>/` không còn dòng nào dùng. Khi xóa theo khoảng thời gian / toàn bộ: xóa luôn cảnh báo đã đóng (`RESOLVED`) không gắn lượt nào trong khoảng đó. Cảnh báo đang mở (`OPEN`) không bao giờ bị xóa.
+- `event_ids` tối đa 1000 phần tử.
+
+Phản hồi 200:
+```json
+{"dry_run": false, "deleted_events": 40, "deleted_sessions": 18, "deleted_alerts": 6,
+ "kept_hold": 1, "kept_in_lot": 3, "freed_bytes": 2048000, "deleted_ids": [12, 13]}
+```
+Lỗi: 403 `FORBIDDEN` (không phải admin), 422 `INVALID` (không chọn cách xóa, chọn hai cách, khoảng thời gian sai, quá 1000 id). Sau khi xóa thật, server đẩy WS `events_deleted` `{"ids": [...]}`.
+
 ### `GET /stats` [ĐỀ XUẤT, v2 chưa định nghĩa]
 ```json
 {"inside_now": 12, "in_today": 40, "out_today": 28, "hold_today": 3, "unreadable_today": 2}
@@ -149,6 +173,7 @@ Thông điệp dạng `{"type": "...", "data": {...}}`: [v2: ba loại đầu]
 | `alert` | Alert | Cảnh báo mới hoặc đổi trạng thái |
 | `device_status` | Device | Heartbeat đổi trạng thái hoặc mất/có lại kết nối |
 | `gate_status` | Gate | Thanh chắn đổi trạng thái (mở, hạ, giữ mở) [ĐỀ XUẤT] |
+| `events_deleted` | `{"ids": [int]}` | Admin xóa lịch sử; web bỏ các lượt đó khỏi danh sách và tải lại xe trong bãi, thống kê [ĐỀ XUẤT] |
 
 Hành vi của web: tự kết nối lại (chờ tăng dần, tối đa vài giây). Khi kết nối lại, tải lại `GET /events`, `GET /alerts?status=OPEN` và `GET /gates` để không sót thông điệp trong lúc mất kết nối. Trong lúc mất kết nối, hiện biểu ngữ và khóa nút "Cho qua". [ĐỀ XUẤT]
 

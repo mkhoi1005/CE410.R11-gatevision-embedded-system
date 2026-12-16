@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, FastAPI, Query, Request, Response, WebSo
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import config, db, gates, logic, media, security
@@ -214,6 +214,14 @@ class UserPatch(BaseModel):
     role: Optional[str] = None
 
 
+class DeleteEventsIn(BaseModel):
+    event_ids: Optional[list] = None
+    from_: Optional[str] = Field(None, alias="from")
+    to: Optional[str] = None
+    all: bool = False
+    dry_run: bool = False
+
+
 class ManualOpenIn(BaseModel):
     reason: str
     plate: Optional[str] = None
@@ -389,6 +397,11 @@ async def gate_override(gate: str, body: OverrideIn, u=Depends(user_ok)):
 async def gate_manual_open(gate: str, body: ManualOpenIn, u=Depends(user_ok)):
     ev = logic.manual_open(gate, body.reason, body.plate, body.session_id, body.track_vehicle, u)
     return {"event": ev, "gate": gates.snapshot(gate)}
+
+
+@api.post("/events/delete")
+async def delete_events(body: DeleteEventsIn, _=Depends(admin_ok)):
+    return logic.delete_events(body.event_ids, body.from_, body.to, body.all, body.dry_run)
 
 
 @api.get("/gates")

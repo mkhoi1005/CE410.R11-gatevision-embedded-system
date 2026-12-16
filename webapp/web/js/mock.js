@@ -294,6 +294,34 @@
       if (b.action === 'PASS') { setState(dev, 'GATE_OPEN', 4000); passVehicle(ev.gate, ev); } else setState(dev, 'IDLE');
       return { event: ev };
     }
+    if (path === '/events/delete' && method === 'POST') {   // giống logic.delete_events của server
+      if (me.role !== 'admin') fail(403, 'FORBIDDEN', 'Chỉ quản trị mới dùng được chức năng này.');
+      const byIds = Array.isArray(b.event_ids), byRange = !!(b.from || b.to), all = !!b.all;
+      if ((byIds + byRange + all) !== 1) fail(422, 'INVALID', 'Hãy chọn đúng một cách xóa: theo lượt đã chọn, theo khoảng thời gian hoặc toàn bộ.');
+      if (byIds && (!b.event_ids.length || b.event_ids.length > 1000)) fail(422, 'INVALID', 'Chọn từ 1 đến 1000 lượt để xóa.');
+      if (b.from && b.to && b.from > b.to) fail(422, 'INVALID', 'Khoảng thời gian không hợp lệ.');
+      const inRange = t => (!b.from || t >= b.from) && (!b.to || t <= b.to);
+      const want = new Set(byIds ? b.event_ids.map(Number) : []);
+      const cand = S.events.filter(e => all || (byIds ? want.has(e.event_id) : inRange(e.time)));
+      const sessOf = e => S.sessions.find(x => x.id === e.session_id);
+      const keptHold = cand.filter(e => e.decision === 'HOLD' && !e.resolution);
+      const keptLot = cand.filter(e => !keptHold.includes(e) && sessOf(e) && sessOf(e).status === 'IN');
+      const ids = cand.filter(e => !keptHold.includes(e) && !keptLot.includes(e)).map(e => e.event_id);
+      const gone = new Set(ids);
+      const alertGone = a => gone.has(a.event_id) || (!byIds && a.status === 'RESOLVED' && a.event_id == null && inRange(a.time));
+      const sessGone = S.sessions.filter(x => x.status === 'OUT' && S.events.some(e => e.session_id === x.id && gone.has(e.event_id))
+        && !S.events.some(e => e.session_id === x.id && !gone.has(e.event_id)));
+      const res = { dry_run: !!b.dry_run, deleted_events: ids.length, deleted_sessions: sessGone.length, deleted_alerts: S.alerts.filter(alertGone).length,
+        kept_hold: keptHold.length, kept_in_lot: keptLot.length, freed_bytes: 0, deleted_ids: ids };
+      const stillUsed = new Set(S.sessions.filter(x => !sessGone.includes(x)).flatMap(x => [x.image_in_url, x.image_out_url]));
+      res.freed_bytes = S.events.filter(e => gone.has(e.event_id) && !stillUsed.has(e.image_url)).reduce((n, e) => n + String(e.image_url || '').length + String(e.plate_image_url || '').length, 0);
+      if (b.dry_run) return res;
+      S.events = S.events.filter(e => !gone.has(e.event_id));
+      S.alerts = S.alerts.filter(a => !alertGone(a));
+      S.sessions = S.sessions.filter(x => !sessGone.includes(x));
+      if (ids.length) emit({ type: 'events_deleted', data: { ids } });
+      return res;
+    }
     if (path === '/gates' && method === 'GET') return { items: [{ ...S.gates.IN }, { ...S.gates.OUT }] };
     if ((m = path.match(/^\/gate\/(IN|OUT)\/manual-open$/)) && method === 'POST') {
       const gate = m[1], reason = String(b.reason || '').trim();

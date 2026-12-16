@@ -56,6 +56,18 @@ a:hover { color: var(--red); }
 .btn.go:hover:not(:disabled) { background: #167449; }
 .btn.danger { background: #fff; color: var(--red); }
 .btn.danger:hover:not(:disabled) { background: var(--pink); }
+.btn.ghost.danger-text { color: var(--red); }
+
+/* xóa lịch sử (admin) */
+table.rows th.ck, table.rows td.ck { width: 40px; padding-right: 0; }
+.ck input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; border: 0; box-shadow: none; accent-color: var(--red); cursor: pointer; vertical-align: middle; }
+.ck input[type="checkbox"]:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; box-shadow: none; }
+table.rows tbody tr.picked td, table.rows tbody tr.picked:hover td { background: var(--pink); }
+.selbar { position: sticky; top: 64px; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 20px 12px; padding: 8px 12px; background: var(--butter); border: var(--bw) solid var(--ink); border-radius: 6px; box-shadow: var(--shadow-sm); }
+.selbar strong { margin-right: auto; }
+.delsum { display: grid; gap: 8px; margin: 16px 0; }
+.delsum p { margin: 0; }
+.scrim.top { z-index: 60; }
 .btn.sm { min-height: 32px; padding: 0 12px; font-size: 14px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 label { display: block; font-weight: 600; font-size: 13px; color: var(--ink); margin-bottom: 8px; }

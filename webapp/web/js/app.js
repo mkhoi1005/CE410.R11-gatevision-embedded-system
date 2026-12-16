@@ -19,6 +19,11 @@ function app() {
     { k: 'test', t: 'Thử thanh chắn, không có xe', track: false },
     { k: 'other', t: 'Lý do khác', track: true }
   ];
+  const DEL_RANGES = [
+    { k: '1h', t: '1 giờ qua', ms: 3600e3 }, { k: '24h', t: '24 giờ qua', ms: 86400e3 },
+    { k: '7d', t: '7 ngày qua', ms: 7 * 86400e3 }, { k: '28d', t: '4 tuần qua', ms: 28 * 86400e3 },
+    { k: 'all', t: 'Từ trước đến nay', ms: 0 }
+  ];
   const BARRIER = {
     CLOSED: { t: 'Đã hạ', c: 'ok' },
     OPEN: { t: 'Đang mở, chờ xe qua', c: 'hold' },
@@ -40,6 +45,10 @@ function app() {
     dlg: { open: false, ev: null, action: '', manual: '', sessionId: '', busy: false, error: '' },
     detail: null,
     hist: { items: [], cursor: null, loading: false, f: { plate: '', gate: '', status: '', from: '', to: '' } },
+    // xóa lịch sử kiểu trình duyệt (chỉ admin): chọn nhiều lượt hoặc theo khoảng thời gian
+    sel: [],
+    del: { open: false, mode: 'range', range: '1h', ids: [], preview: null, loading: false, busy: false, error: '' },
+    delRanges: DEL_RANGES,
     lotQ: '', histErr: '',
     pw: { old: '', n1: '', n2: '', error: '', busy: false },
     prof: { name: '', msg: '' },
@@ -58,9 +67,10 @@ function app() {
       let opener = null;
       const track = (open) => { if (open) { opener = document.activeElement; } else if (opener && opener.focus) { const o = opener; opener = null; setTimeout(() => o.focus(), 0); } };
       this.$watch('dlg.open', v => { track(v); if (v) this.$nextTick(() => { const b = document.getElementById('dlg-confirm'); if (b) b.focus(); }); });
+      this.$watch('del.open', v => { track(v); if (v) this.$nextTick(() => { const b = document.getElementById(this.del.mode === 'range' ? 'del-range' : 'del-cancel'); if (b) b.focus(); }); });
       this.$watch('mo.open', v => { track(v); if (v) this.$nextTick(() => { const b = document.getElementById('mo-reason'); if (b) b.focus(); }); });
       this.$watch('detail', v => { track(!!v); if (v) this.$nextTick(() => { const b = document.querySelector('#dlg-detail-close'); if (b) b.focus(); }); });
-      window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!this.mo.busy) this.mo.open = false; this.dlg.open = false; this.detail = null; } });
+      window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!this.del.busy) this.del.open = false; if (!this.mo.busy) this.mo.open = false; this.dlg.open = false; this.detail = null; } });
       try { this.sound = localStorage.getItem('gv_sound') === '1'; } catch (_) {}
       try { this.user = await api.request('GET', '/users/me'); await this.afterLogin(); } catch (_) {}
       this.booted = true;
@@ -130,7 +140,7 @@ function app() {
     async loadUsers() { try { this.users = (await api.request('GET', '/users')).items; } catch (e) { this.say(e.message, 'err'); } },
     async loadHistory(reset) {
       const h = this.hist; if (h.loading) return;
-      if (reset) { h.items = []; h.cursor = null; }
+      if (reset) { h.items = []; h.cursor = null; this.sel = []; }
       h.loading = true; this.histErr = '';
       try {
         const r = await api.request('GET', '/events', { query: { ...h.f, limit: 20, cursor: h.cursor || '' } });
@@ -201,6 +211,7 @@ function app() {
         if (fresh && d.type === 'C2_TIMEOUT') { this.beep(); this.say('Thanh chắn ' + this.gateName(this.alertGate(d)) + ' đang giữ mở, cần ra kiểm tra.', 'err'); }
       }
       else if (m.type === 'gate_status') { this.gateSt[d.gate] = d; }
+      else if (m.type === 'events_deleted') { this.dropEvents(d.ids || []); }
       else if (m.type === 'device_status') { this.upsert(this.devices, d, 'device_id'); if (d.online) this.camErr[d.gate] = false; }
       clearTimeout(this.refreshT);
       this.refreshT = setTimeout(() => { this.loadSessions(); this.loadStats(); }, 400);
@@ -349,6 +360,53 @@ function app() {
         if (e.status === 409) this.loadGates();
       }
       m.busy = false;
+    },
+
+    /* ---------- xóa lịch sử (admin) ---------- */
+    get isAdmin() { return !!(this.user && this.user.role === 'admin'); },
+    isSel(id) { return this.sel.includes(id); },
+    toggleSel(id) { this.sel = this.isSel(id) ? this.sel.filter(x => x !== id) : this.sel.concat(id); },
+    get allSel() { return this.hist.items.length > 0 && this.hist.items.every(e => this.sel.includes(e.event_id)); },
+    toggleAll() { this.sel = this.allSel ? [] : this.hist.items.map(e => e.event_id); },
+    delBody(dry) {
+      const d = this.del, b = { dry_run: dry };
+      if (d.mode === 'ids') b.event_ids = d.ids;
+      else if (d.range === 'all') b.all = true;
+      else b.from = new Date(Date.now() - DEL_RANGES.find(r => r.k === d.range).ms).toISOString().replace(/\.\d+Z$/, 'Z');
+      return b;
+    },
+    openDelete(ids) {
+      this.del = { open: true, mode: ids ? 'ids' : 'range', range: '1h', ids: ids || [], preview: null, loading: false, busy: false, error: '' };
+      this.previewDelete();
+    },
+    async previewDelete() {
+      const d = this.del; d.loading = true; d.error = ''; d.preview = null;
+      try { d.preview = await api.request('POST', '/events/delete', { body: this.delBody(true) }); }
+      catch (e) { d.error = e.message; }
+      d.loading = false;
+    },
+    get delRangeText() { const r = DEL_RANGES.find(x => x.k === this.del.range); return r ? r.t.toLowerCase() : ''; },
+    mb(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; },
+    async confirmDelete() {
+      const d = this.del; if (d.busy || !d.preview || !d.preview.deleted_events) return;
+      d.busy = true; d.error = '';
+      try {
+        const r = await api.request('POST', '/events/delete', { body: this.delBody(false) });
+        this.dropEvents(r.deleted_ids);
+        d.open = false;
+        const kept = r.kept_hold + r.kept_in_lot;
+        this.say('Đã xóa ' + r.deleted_events + ' lượt' + (r.freed_bytes ? ', giải phóng ' + this.mb(r.freed_bytes) + ' ảnh' : '') + '.' + (kept ? ' Giữ lại ' + kept + ' lượt đang cần dùng.' : ''));
+      } catch (e) { d.error = e.message; }
+      d.busy = false;
+    },
+    dropEvents(ids) {
+      if (!ids.length) return;
+      const gone = new Set(ids), keep = e => !gone.has(e.event_id);
+      this.events = this.events.filter(keep);
+      this.hist.items = this.hist.items.filter(keep);
+      this.sel = this.sel.filter(id => !gone.has(id));
+      if (this.detail && gone.has(this.detail.event_id)) this.detail = null;
+      this.loadSessions(); this.loadStats(); this.loadAlerts();
     },
 
     /* ---------- người dùng (admin) ---------- */

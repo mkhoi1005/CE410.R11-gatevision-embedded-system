@@ -328,3 +328,105 @@ def manual_open(gate: str, reason: str, plate, session_id, track_vehicle: bool, 
     hub.emit({"type": "event_created", "data": ev})
     gates.open_for(gate, eid, dev["device_id"])
     return ev
+
+
+# ---------- xóa lịch sử (admin, 16/12/2026) ----------
+_MEDIA_ID = re.compile(r"/media/events/(\d+)/")
+
+
+def _media_ids_in_use(skip_events=(), skip_sessions=()) -> set:
+    """Thư mục media/events/<id> còn được lượt hoặc phiên nào đó trỏ tới (bỏ qua các dòng sắp xóa)."""
+    used = set()
+    pe = ",".join("?" * len(skip_events)) or "NULL"
+    ps = ",".join("?" * len(skip_sessions)) or "NULL"
+    q = (f"SELECT image_url, plate_image_url FROM events WHERE event_id NOT IN ({pe}) "
+         f"UNION ALL SELECT image_in_url, image_out_url FROM lot_sessions WHERE id NOT IN ({ps})")
+    for row in db.conn.execute(q, (*skip_events, *skip_sessions)):
+        for url in row:
+            m = _MEDIA_ID.search(url or "")
+            if m:
+                used.add(int(m.group(1)))
+    return used
+
+
+def _dir_size(d) -> int:
+    return sum(f.stat().st_size for f in d.rglob("*") if f.is_file()) if d.is_dir() else 0
+
+
+def delete_events(event_ids=None, t_from=None, t_to=None, all_=False, dry_run=False) -> dict:
+    """Xóa lịch sử như "xóa lịch sử duyệt web". Không bao giờ xóa lượt đang chờ duyệt (chắn đang đợi
+    người trực) và lượt của xe còn trong bãi (cổng RA cần phiên đó để khớp). Xóa kèm cảnh báo của
+    lượt, phiên đã RA không còn lượt nào trỏ tới, và ảnh không còn dùng."""
+    import shutil
+    modes = [event_ids is not None, bool(t_from or t_to), bool(all_)]
+    if sum(modes) != 1:
+        raise ApiError(422, "INVALID", "Hãy chọn đúng một cách xóa: theo lượt đã chọn, theo khoảng thời gian hoặc toàn bộ.")
+    if event_ids is not None:
+        ids = sorted({int(i) for i in event_ids})
+        if not ids or len(ids) > 1000:
+            raise ApiError(422, "INVALID", "Chọn từ 1 đến 1000 lượt để xóa.")
+        where, args = f"e.event_id IN ({','.join('?' * len(ids))})", tuple(ids)
+    elif all_:
+        where, args = "1=1", ()
+    else:
+        if t_from and t_to and t_from > t_to:
+            raise ApiError(422, "INVALID", "Khoảng thời gian không hợp lệ.")
+        conds, args = [], []
+        if t_from:
+            conds.append("e.time >= ?"); args.append(t_from)
+        if t_to:
+            conds.append("e.time <= ?"); args.append(t_to)
+        where, args = " AND ".join(conds), tuple(args)
+    rows = db.conn.execute(
+        f"SELECT e.event_id, e.decision, e.resolution, s.status AS sstatus FROM events e "
+        f"LEFT JOIN lot_sessions s ON s.id = e.session_id WHERE {where}", args).fetchall()
+    kept_hold = [r["event_id"] for r in rows if r["decision"] == "HOLD" and not r["resolution"]]
+    kept_lot = [r["event_id"] for r in rows if r["sstatus"] == "IN" and r["event_id"] not in kept_hold]
+    keep = set(kept_hold) | set(kept_lot)
+    ids = [r["event_id"] for r in rows if r["event_id"] not in keep]
+    ph = ",".join("?" * len(ids)) or "NULL"
+    n_alerts = db.conn.execute(f"SELECT COUNT(*) FROM alerts WHERE event_id IN ({ph})", ids).fetchone()[0]
+    range_alert_sql = None
+    if event_ids is None:     # theo thời gian / toàn bộ: cảnh báo đã đóng không gắn lượt nào trong khoảng
+        conds, a2 = ["status='RESOLVED'", "event_id IS NULL"], []
+        if t_from:
+            conds.append("time >= ?"); a2.append(t_from)
+        if t_to:
+            conds.append("time <= ?"); a2.append(t_to)
+        range_alert_sql = (" AND ".join(conds), tuple(a2))
+        n_alerts += db.conn.execute(f"SELECT COUNT(*) FROM alerts WHERE {range_alert_sql[0]}", range_alert_sql[1]).fetchone()[0]
+    sess = [r[0] for r in db.conn.execute(
+        f"SELECT DISTINCT session_id FROM events WHERE event_id IN ({ph}) AND session_id IS NOT NULL", ids)]
+    root = config.data_dir() / "media" / "events"
+    res = {"dry_run": bool(dry_run), "deleted_events": len(ids), "deleted_sessions": 0, "deleted_alerts": n_alerts,
+           "kept_hold": len(kept_hold), "kept_in_lot": len(kept_lot), "freed_bytes": 0, "deleted_ids": ids}
+    # phiên đã RA mà mọi lượt trỏ tới nó đều nằm trong danh sách xóa
+    gone_sess = []
+    for sid in sess:
+        st = db.one("SELECT status FROM lot_sessions WHERE id=?", (sid,))
+        others = db.conn.execute(f"SELECT COUNT(*) FROM events WHERE session_id=? AND event_id NOT IN ({ph})",
+                                 (sid, *ids)).fetchone()[0]
+        if st and st["status"] == "OUT" and others == 0:
+            gone_sess.append(sid)
+    res["deleted_sessions"] = len(gone_sess)
+    if dry_run:
+        used = _media_ids_in_use(ids, gone_sess)
+        res["freed_bytes"] = sum(_dir_size(root / str(i)) for i in ids if i not in used)
+        return res
+    with db.conn:
+        if ids:
+            db.conn.execute(f"DELETE FROM alerts WHERE event_id IN ({ph})", ids)
+            db.conn.execute(f"DELETE FROM events WHERE event_id IN ({ph})", ids)
+        if range_alert_sql:
+            db.conn.execute(f"DELETE FROM alerts WHERE {range_alert_sql[0]}", range_alert_sql[1])
+        if gone_sess:
+            db.conn.execute(f"DELETE FROM lot_sessions WHERE id IN ({','.join('?' * len(gone_sess))})", gone_sess)
+    used = _media_ids_in_use()
+    for i in ids:
+        d = root / str(i)
+        if i not in used and d.is_dir():
+            res["freed_bytes"] += _dir_size(d)
+            shutil.rmtree(d, ignore_errors=True)
+    if ids:
+        hub.emit({"type": "events_deleted", "data": {"ids": ids}})
+    return res
