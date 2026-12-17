@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1010" viewBox="0 0 1600 1010" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1600" height="1010" fill="#ffffff"/>
+<text x="800.0" y="42" font-size="24" font-weight="700" text-anchor="middle" fill="#111">GATE VISION — Sơ đồ đấu nối phần cứng (không dùng servo / thanh chắn)</text>
+<text x="800.0" y="68" font-size="14" font-weight="400" text-anchor="middle" fill="#6b7280">2 làn, mỗi làn 1 ESP32-S3 CAM. Làn VÀO: C1 HC-SR04. Làn RA: C2 HC-SR04. Chân GPIO theo pins.h.</text>
+<rect x="610" y="95" width="380" height="160" rx="12" fill="#eef2ff" stroke="#4338ca" stroke-width="2"/>
+<text x="800" y="128" font-size="19" font-weight="700" text-anchor="middle" fill="#111">Raspberry Pi 4 Model B</text>
+<text x="800" y="152" font-size="14" font-weight="400" text-anchor="middle" fill="#111">Khối trung tâm: web + AI đọc biển</text>
+<text x="800" y="176" font-size="14" font-weight="600" text-anchor="middle" fill="#4338ca">Phát Wi-Fi GateVision_AP · 192.168.50.1</text>
+<text x="800" y="200" font-size="14" font-weight="400" text-anchor="middle" fill="#111">Web: http://192.168.50.1:8000</text>
+<text x="800" y="224" font-size="13" font-weight="400" text-anchor="middle" fill="#6b7280">ESP32 nhận IP 192.168.50.10 – 50</text>
+<rect x="1060" y="140" width="150" height="70" rx="8" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="1135" y="168" font-size="14" font-weight="700" text-anchor="middle" fill="#111">Adapter 5 V</text>
+<text x="1135" y="188" font-size="13" font-weight="400" text-anchor="middle" fill="#6b7280">3 A, USB-C</text>
+<polyline points="1060,175 990,175" fill="none" stroke="#d62828" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="40" y="330" width="720" height="470" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="8 6"/>
+<text x="58" y="356" font-size="18" font-weight="700" text-anchor="start" fill="#111">LÀN VÀO</text>
+<text x="58" y="378" font-size="13" font-weight="400" text-anchor="start" fill="#6b7280">device_id = cam-a, gate = IN</text>
+<rect x="60" y="450" width="150" height="140" rx="8" fill="#e8f1fb" stroke="#1d6fd1" stroke-width="1.6"/>
+<text x="60" y="420" font-size="15" font-weight="700" text-anchor="start" fill="#111">C1 · HC-SR04</text>
+<text x="60" y="438" font-size="12" font-weight="400" text-anchor="start" fill="#6b7280">(siêu âm, phát hiện xe vào)</text>
+<circle cx="210" cy="470" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="200" y="475" font-size="13" font-weight="600" text-anchor="end" fill="#111">VCC</text>
+<circle cx="210" cy="505" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="200" y="510" font-size="13" font-weight="600" text-anchor="end" fill="#111">TRIG</text>
+<circle cx="210" cy="540" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="200" y="545" font-size="13" font-weight="600" text-anchor="end" fill="#111">ECHO</text>
+<circle cx="210" cy="575" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="200" y="580" font-size="13" font-weight="600" text-anchor="end" fill="#111">GND</text>
+<polyline points="240,420 240,470" fill="none" stroke="#d62828" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="262,445 262,625" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="210,470 240,470" fill="none" stroke="#d62828" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="470" r="5" fill="#d62828"/>
+<polyline points="210,575 262,575" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="262" cy="575" r="5" fill="#222222"/>
+<polyline points="210,505 380,505" fill="none" stroke="#e0a800" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="210,540 280,540" fill="none" stroke="#1d6fd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="280" y="532" width="40" height="16" rx="3" fill="#f5e6c8" stroke="#7a5c1e" stroke-width="1.4"/>
+<text x="300" y="526" font-size="13" font-weight="700" text-anchor="middle" fill="#7a5c1e">1kΩ</text>
+<polyline points="320,540 380,540" fill="none" stroke="#1d6fd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="340" cy="540" r="5" fill="#1d6fd1"/>
+<polyline points="340,540 340,565" fill="none" stroke="#1d6fd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="332" y="565" width="16" height="40" rx="3" fill="#f5e6c8" stroke="#7a5c1e" stroke-width="1.4"/>
+<text x="366" y="590" font-size="13" font-weight="700" text-anchor="middle" fill="#7a5c1e">2kΩ</text>
+<polyline points="340,605 340,625 262,625" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="262" cy="625" r="5" fill="#222222"/>
+<rect x="380" y="400" width="190" height="380" rx="10" fill="#fff7e6" stroke="#c2410c" stroke-width="2"/>
+<text x="500" y="660" font-size="18" font-weight="700" text-anchor="middle" fill="#111">ESP32-S3</text>
+<text x="500" y="681" font-size="16" font-weight="700" text-anchor="middle" fill="#111">N16R8 CAM</text>
+<rect x="460" y="690" width="80" height="60" rx="6" fill="#1f2937" stroke="#111" stroke-width="1.6"/>
+<circle cx="500" cy="720" r="18" fill="#374151" stroke="#9ca3af" stroke-width="2"/>
+<circle cx="500" cy="720" r="8" fill="#60a5fa"/>
+<text x="500" y="762" font-size="11" font-weight="400" text-anchor="middle" fill="#6b7280">OV2640 → biển số</text>
+<text x="500" y="775" font-size="11" font-weight="400" text-anchor="middle" fill="#6b7280">cách 0,4–1 m</text>
+<circle cx="380" cy="420" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="390" y="425" font-size="13" font-weight="600" text-anchor="start" fill="#111">5V</text>
+<circle cx="380" cy="445" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="390" y="450" font-size="13" font-weight="600" text-anchor="start" fill="#111">GND</text>
+<circle cx="380" cy="505" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="390" y="510" font-size="13" font-weight="600" text-anchor="start" fill="#111">GPIO 14</text>
+<circle cx="380" cy="540" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="390" y="545" font-size="13" font-weight="600" text-anchor="start" fill="#111">GPIO 47</text>
+<polyline points="240,420 380,420" fill="none" stroke="#d62828" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="262,445 380,445" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="630" y="410" width="118" height="70" rx="8" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="689" y="438" font-size="14" font-weight="700" text-anchor="middle" fill="#111">Adapter 5 V</text>
+<text x="689" y="458" font-size="13" font-weight="400" text-anchor="middle" fill="#6b7280">≥ 2 A</text>
+<polyline points="630,445 570,445" fill="none" stroke="#d62828" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="600" y="434" font-size="12" font-weight="600" text-anchor="middle" fill="#6b7280">USB-C</text>
+<rect x="60" y="655" width="290" height="125" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="74" y="680" font-size="13" font-weight="700" text-anchor="start" fill="#111">Luồng làn vào:</text>
+<text x="74" y="702" font-size="13" font-weight="400" text-anchor="start" fill="#111">1. C1 thấy xe (&lt; 40 cm)</text>
+<text x="74" y="724" font-size="13" font-weight="400" text-anchor="start" fill="#111">2. ESP32 chụp biển số</text>
+<text x="74" y="746" font-size="13" font-weight="400" text-anchor="start" fill="#111">3. Gửi ảnh lên Pi</text>
+<text x="74" y="768" font-size="13" font-weight="400" text-anchor="start" fill="#111">4. Pi đọc biển, ghi xe VÀO</text>
+<rect x="840" y="330" width="720" height="470" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="8 6"/>
+<text x="858" y="356" font-size="18" font-weight="700" text-anchor="start" fill="#111">LÀN RA</text>
+<text x="858" y="378" font-size="13" font-weight="400" text-anchor="start" fill="#6b7280">device_id = cam-b, gate = OUT</text>
+<rect x="860" y="450" width="150" height="140" rx="8" fill="#e8f1fb" stroke="#1d6fd1" stroke-width="1.6"/>
+<text x="860" y="420" font-size="15" font-weight="700" text-anchor="start" fill="#111">C2 · HC-SR04</text>
+<text x="860" y="438" font-size="12" font-weight="400" text-anchor="start" fill="#6b7280">(siêu âm, phát hiện xe ra)</text>
+<circle cx="1010" cy="470" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1000" y="475" font-size="13" font-weight="600" text-anchor="end" fill="#111">VCC</text>
+<circle cx="1010" cy="505" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1000" y="510" font-size="13" font-weight="600" text-anchor="end" fill="#111">TRIG</text>
+<circle cx="1010" cy="540" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1000" y="545" font-size="13" font-weight="600" text-anchor="end" fill="#111">ECHO</text>
+<circle cx="1010" cy="575" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1000" y="580" font-size="13" font-weight="600" text-anchor="end" fill="#111">GND</text>
+<polyline points="1040,420 1040,470" fill="none" stroke="#d62828" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1062,445 1062,625" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1010,470 1040,470" fill="none" stroke="#d62828" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1040" cy="470" r="5" fill="#d62828"/>
+<polyline points="1010,575 1062,575" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1062" cy="575" r="5" fill="#222222"/>
+<polyline points="1010,505 1180,505" fill="none" stroke="#e0a800" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1010,540 1080,540" fill="none" stroke="#1d6fd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1080" y="532" width="40" height="16" rx="3" fill="#f5e6c8" stroke="#7a5c1e" stroke-width="1.4"/>
+<text x="1100" y="526" font-size="13" font-weight="700" text-anchor="middle" fill="#7a5c1e">1kΩ</text>
+<polyline points="1120,540 1180,540" fill="none" stroke="#1d6fd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1140" cy="540" r="5" fill="#1d6fd1"/>
+<polyline points="1140,540 1140,565" fill="none" stroke="#1d6fd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1132" y="565" width="16" height="40" rx="3" fill="#f5e6c8" stroke="#7a5c1e" stroke-width="1.4"/>
+<text x="1166" y="590" font-size="13" font-weight="700" text-anchor="middle" fill="#7a5c1e">2kΩ</text>
+<polyline points="1140,605 1140,625 1062,625" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1062" cy="625" r="5" fill="#222222"/>
+<rect x="1180" y="400" width="190" height="380" rx="10" fill="#fff7e6" stroke="#c2410c" stroke-width="2"/>
+<text x="1300" y="660" font-size="18" font-weight="700" text-anchor="middle" fill="#111">ESP32-S3</text>
+<text x="1300" y="681" font-size="16" font-weight="700" text-anchor="middle" fill="#111">N16R8 CAM</text>
+<rect x="1260" y="690" width="80" height="60" rx="6" fill="#1f2937" stroke="#111" stroke-width="1.6"/>
+<circle cx="1300" cy="720" r="18" fill="#374151" stroke="#9ca3af" stroke-width="2"/>
+<circle cx="1300" cy="720" r="8" fill="#60a5fa"/>
+<text x="1300" y="762" font-size="11" font-weight="400" text-anchor="middle" fill="#6b7280">OV2640 → biển số</text>
+<text x="1300" y="775" font-size="11" font-weight="400" text-anchor="middle" fill="#6b7280">cách 0,4–1 m</text>
+<circle cx="1180" cy="420" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1190" y="425" font-size="13" font-weight="600" text-anchor="start" fill="#111">5V</text>
+<circle cx="1180" cy="445" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1190" y="450" font-size="13" font-weight="600" text-anchor="start" fill="#111">GND</text>
+<circle cx="1180" cy="505" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1190" y="510" font-size="13" font-weight="600" text-anchor="start" fill="#111">GPIO 14</text>
+<circle cx="1180" cy="540" r="4" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="1190" y="545" font-size="13" font-weight="600" text-anchor="start" fill="#111">GPIO 47</text>
+<polyline points="1040,420 1180,420" fill="none" stroke="#d62828" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1062,445 1180,445" fill="none" stroke="#222222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1430" y="410" width="118" height="70" rx="8" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="1489" y="438" font-size="14" font-weight="700" text-anchor="middle" fill="#111">Adapter 5 V</text>
+<text x="1489" y="458" font-size="13" font-weight="400" text-anchor="middle" fill="#6b7280">≥ 2 A</text>
+<polyline points="1430,445 1370,445" fill="none" stroke="#d62828" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1400" y="434" font-size="12" font-weight="600" text-anchor="middle" fill="#6b7280">USB-C</text>
+<rect x="860" y="655" width="290" height="125" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="874" y="680" font-size="13" font-weight="700" text-anchor="start" fill="#111">Luồng làn ra:</text>
+<text x="874" y="702" font-size="13" font-weight="400" text-anchor="start" fill="#111">1. C2 thấy xe (&lt; 40 cm)</text>
+<text x="874" y="724" font-size="13" font-weight="400" text-anchor="start" fill="#111">2. ESP32 chụp biển số</text>
+<text x="874" y="746" font-size="13" font-weight="400" text-anchor="start" fill="#111">3. Gửi ảnh lên Pi</text>
+<text x="874" y="768" font-size="13" font-weight="400" text-anchor="start" fill="#111">4. Pi đọc biển, ghi xe RA</text>
+<polyline points="475,400 475,290 700,290 700,255" fill="none" stroke="#6b7280" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<polyline points="1275,400 1275,290 900,290 900,255" fill="none" stroke="#6b7280" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<text x="470" y="282" font-size="13" font-weight="600" text-anchor="middle" fill="#6b7280">Wi-Fi · HTTP /esp32/capture, /event, /heartbeat, /command</text>
+<text x="1130" y="282" font-size="13" font-weight="600" text-anchor="middle" fill="#6b7280">Wi-Fi · HTTP /esp32/*</text>
+<rect x="640" y="855" width="320" height="70" rx="10" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="800" y="885" font-size="15" font-weight="700" text-anchor="middle" fill="#111">Điện thoại / laptop người trực</text>
+<text x="800" y="907" font-size="13" font-weight="400" text-anchor="middle" fill="#6b7280">nối GateVision_AP, mở web</text>
+<polyline points="800,855 800,830 785,830 785,270 800,255" fill="none" stroke="#6b7280" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<rect x="40" y="835" width="560" height="160" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="56" y="861" font-size="15" font-weight="700" text-anchor="start" fill="#111">Màu dây</text>
+<polyline points="60,890 100,890" fill="none" stroke="#d62828" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="112" y="895" font-size="13" font-weight="400" text-anchor="start" fill="#111">+5 V</text>
+<polyline points="330,890 370,890" fill="none" stroke="#222222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="382" y="895" font-size="13" font-weight="400" text-anchor="start" fill="#111">GND (nối chung)</text>
+<polyline points="60,924 100,924" fill="none" stroke="#e0a800" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="112" y="929" font-size="13" font-weight="400" text-anchor="start" fill="#111">TRIG (3,3 V ra)</text>
+<polyline points="330,924 370,924" fill="none" stroke="#1d6fd1" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="382" y="929" font-size="13" font-weight="400" text-anchor="start" fill="#111">ECHO 5 V → chia áp → 3,3 V</text>
+<polyline points="60,958 100,958" fill="none" stroke="#6b7280" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<text x="112" y="963" font-size="13" font-weight="400" text-anchor="start" fill="#111">Wi-Fi (không dây)</text>
+<rect x="1000" y="835" width="560" height="160" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="1016" y="861" font-size="15" font-weight="700" text-anchor="start" fill="#111">Lưu ý</text>
+<text x="1016" y="887" font-size="13" font-weight="400" text-anchor="start" fill="#111">• Mỗi làn: GND của ESP32 và cảm biến nối chung.</text>
+<text x="1016" y="906" font-size="13" font-weight="400" text-anchor="start" fill="#111">• ECHO ra 5 V: bắt buộc chia áp 1 kΩ / 2 kΩ trước GPIO 47.</text>
+<text x="1016" y="925" font-size="13" font-weight="400" text-anchor="start" fill="#111">• Hai làn nối giống hệt nhau (TRIG 14, ECHO 47).</text>
+<text x="1016" y="944" font-size="13" font-weight="400" text-anchor="start" fill="#111">• Bo trên đế domino chỉ có IO41/40/39/38/47/14 + GND/5V, KHÔNG có IO21.</text>
+<text x="1016" y="963" font-size="13" font-weight="400" text-anchor="start" fill="#111">• AI-Thinker: TRIG→GPIO12, ECHO→GPIO13.</text>
+<text x="1016" y="982" font-size="13" font-weight="400" text-anchor="start" fill="#111">• Không servo: chạy Pi với GV_GPIO=mock (chắn chỉ còn trên web).</text>
+</svg>

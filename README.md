@@ -11,7 +11,11 @@ Hệ thống bãi đỗ xe thông minh nhận dạng biển số xe máy tại c
   - Bộ thư viện cài đặt cho Raspberry Pi 4 ([`webapp/requirements-pi.txt`](webapp/requirements-pi.txt)) và kiểm thử ([`webapp/requirements-dev.txt`](webapp/requirements-dev.txt))
 - [`tests_web_ai/`](tests_web_ai/) — Bộ ảnh mẫu kiểm thử 4 nhóm xe, script testcase tự động và báo cáo kết quả:
   - Hướng dẫn chạy test: [`tests_web_ai/README.md`](tests_web_ai/README.md)
-  - **Báo cáo kết quả mới nhất (76 testcase, vào/ra 30 xe, timing từng chặng):** [`tests_web_ai/results/BAO_CAO_TEST_WEB_AI.md`](tests_web_ai/results/BAO_CAO_TEST_WEB_AI.md)
+  - **Báo cáo kết quả mới nhất (92 testcase, vào/ra 38 xe, timing từng chặng):** [`tests_web_ai/results/BAO_CAO_TEST_WEB_AI.md`](tests_web_ai/results/BAO_CAO_TEST_WEB_AI.md)
+- [`Doan/`](Doan/) — Firmware nút làn ESP32-S3 CAM (Arduino), mỗi làn một HC-SR04, không còn thanh chắn:
+  - Đọc trước khi nạp: [`Doan/DOC_TRUOC_KHI_NAP.md`](Doan/DOC_TRUOC_KHI_NAP.md) (cài Arduino IDE, chọn board, khác nhau giữa 2 làn)
+  - Làn VÀO: [`Doan/firmware_node_in/gatevision_node_in/`](Doan/firmware_node_in/gatevision_node_in/), làn RA: [`Doan/firmware_node_out/gatevision_node_out/`](Doan/firmware_node_out/gatevision_node_out/)
+  - Sơ đồ đấu nối (ECHO HC-SR04 ở IO47): [`Doan/firmware_node_in/so_do_dau_noi/BANG_DAU_NOI.md`](Doan/firmware_node_in/so_do_dau_noi/BANG_DAU_NOI.md)
 
 ## Chạy web + AI trên Raspberry Pi 4
 
