@@ -67,3 +67,7 @@ secrets.h
 !tests_web_ai/images/**/*.jpg
 !tests_web_ai/images/**/*.jpeg
 !tests_web_ai/images/**/*.png
+
+# Anh test rieng tren may (khong dua len git/Pi)
+tests_web_ai/anh_360_rieng/
+tests_web_ai/images_loai_bo/

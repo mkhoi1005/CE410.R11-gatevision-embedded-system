@@ -1,134 +1,110 @@
-# CE410.R11 — GateVision Embedded System
+# GATE VISION — Hệ thống nhận diện biển số xe máy tại cổng bãi xe bằng AI
 
-Hệ thống bãi đỗ xe thông minh nhận dạng biển số xe máy tại cổng bãi xe sử dụng công nghệ nhúng (Raspberry Pi 4 Model B + ESP32-S3-N16R8 CAM + AI).
+Đồ án môn **CE410.R11 — Kỹ thuật hệ thống máy tính**.
 
-## Cấu trúc mã nguồn trên nhánh `dev`
+GATE VISION tự động ghi nhận xe máy **vào / ra** bãi giữ xe bằng cách chụp và đọc biển số. Mỗi làn có một nút ESP32-S3 CAM gắn cảm biến siêu âm. Khi có xe dừng ở vạch, nút làn chụp ảnh biển số và gửi qua Wi-Fi về Raspberry Pi 4. Pi chạy AI tìm và đọc biển số, ghi lượt xe, đối chiếu lượt ra với lượt vào, và hiển thị mọi thứ trên giao diện web cho người trực.
 
-- [`webapp/`](webapp/) — Phần mềm trung tâm đã tích hợp đầy đủ:
-  - Giao diện người trực & API FastAPI (`webapp/web/`, `webapp/server/`)
-  - Lớp biên điều khiển phần cứng & pipeline AI trên Raspberry Pi 4 ([`webapp/server/edge/README_EDGE.md`](webapp/server/edge/README_EDGE.md))
-  - Model AI đã tích hợp sẵn (`webapp/server/models/`: `plate_ncnn_model`, `plate.onnx`, `plate_ocr.onnx`) và [`webapp/plate_ocr.py`](webapp/plate_ocr.py)
-  - Bộ thư viện cài đặt cho Raspberry Pi 4 ([`webapp/requirements-pi.txt`](webapp/requirements-pi.txt)) và kiểm thử ([`webapp/requirements-dev.txt`](webapp/requirements-dev.txt))
-- [`tests_web_ai/`](tests_web_ai/) — Bộ ảnh mẫu kiểm thử 4 nhóm xe, script testcase tự động và báo cáo kết quả:
-  - Hướng dẫn chạy test: [`tests_web_ai/README.md`](tests_web_ai/README.md)
-  - **Báo cáo kết quả mới nhất (92 testcase, vào/ra 38 xe, timing từng chặng):** [`tests_web_ai/results/BAO_CAO_TEST_WEB_AI.md`](tests_web_ai/results/BAO_CAO_TEST_WEB_AI.md)
-- [`Doan/`](Doan/) — Firmware nút làn ESP32-S3 CAM (Arduino), mỗi làn một HC-SR04, không còn thanh chắn:
-  - Đọc trước khi nạp: [`Doan/DOC_TRUOC_KHI_NAP.md`](Doan/DOC_TRUOC_KHI_NAP.md) (cài Arduino IDE, chọn board, khác nhau giữa 2 làn)
-  - Làn VÀO: [`Doan/firmware_node_in/gatevision_node_in/`](Doan/firmware_node_in/gatevision_node_in/), làn RA: [`Doan/firmware_node_out/gatevision_node_out/`](Doan/firmware_node_out/gatevision_node_out/)
-  - Sơ đồ đấu nối (ECHO HC-SR04 ở IO47): [`Doan/firmware_node_in/so_do_dau_noi/BANG_DAU_NOI.md`](Doan/firmware_node_in/so_do_dau_noi/BANG_DAU_NOI.md)
+> Hướng dẫn kỹ thuật chi tiết (chạy trên Pi, kiểm thử, xoá dữ liệu, Wi-Fi): [`README_DEV.md`](README_DEV.md).
 
-## Chạy web + AI trên Raspberry Pi 4
+## 1. Mục tiêu
 
-Yêu cầu: Raspberry Pi 4 (64-bit, `uname -m` ra `aarch64`), Python 3.10 trở lên, thẻ nhớ còn trống từ 5 GB.
+- Đọc biển số xe máy Việt Nam (biển 2 dòng) từ ảnh chụp tại cổng, tự động ghi nhận lượt **VÀO** và **RA**.
+- Khớp lượt RA với phiên gửi xe đã VÀO, phát hiện bất thường (xe chưa vào mà ra, biển đã ở trong bãi lại vào).
+- **An toàn trước, tự động sau:** AI không chắc chắn thì không tự cho qua, mà chuyển cho người trực xem ảnh và quyết định.
+- Chạy hoàn toàn trên phần cứng nhúng tại chỗ, không cần Internet.
 
-### 1. Lấy code mới nhất nhánh `dev`
+## 2. Kiến trúc hệ thống
 
-Lần đầu:
-```bash
-cd ~ && git clone -b dev https://github.com/mkhoi1005/CE410.R11-gatevision-embedded-system.git
 ```
-Những lần sau (cập nhật code, model AI mới):
-```bash
-cd ~/CE410.R11-gatevision-embedded-system
-git stash            # cất tạm các chỗ đã sửa tay trên Pi (nếu có), không xoá gì
-git checkout dev
-git pull origin dev
-```
-
-### 2. Chạy web
-
-```bash
-cd ~/CE410.R11-gatevision-embedded-system
-bash webapp/chay_web.sh
+   LÀN VÀO                                             LÀN RA
+┌──────────────────────┐                        ┌──────────────────────┐
+│ ESP32-S3-N16R8 CAM   │                        │ ESP32-S3-N16R8 CAM   │
+│  + OV2640 (chụp biển)│                        │  + OV2640 (chụp biển)│
+│  + HC-SR04 (có xe?)  │                        │  + HC-SR04 (có xe?)  │
+│  cam-a · gate IN     │                        │  cam-b · gate OUT    │
+└─────────┬────────────┘                        └────────────┬─────────┘
+          │      Wi-Fi "GateVision_AP" · HTTP /esp32/*       │
+          └──────────────────────┬───────────────────────────┘
+                                 ▼
+                ┌──────────────────────────────────┐
+                │ Raspberry Pi 4 Model B           │
+                │  • phát Wi-Fi, IP 192.168.50.1   │
+                │  • FastAPI + SQLite (lượt xe)    │
+                │  • AI: YOLO26n NCNN tìm biển     │
+                │        CRNN ONNX đọc ký tự       │
+                │  • web người trực :8000          │
+                └────────────────┬─────────────────┘
+                                 ▼
+                    Điện thoại / laptop người trực
 ```
 
-Script [`webapp/chay_web.sh`](webapp/chay_web.sh) tự làm mọi việc:
-- `webapp/.venv` đã đủ thư viện (`fastapi, uvicorn, multipart, ultralytics, ncnn, onnxruntime, cv2`) thì **chạy web ngay, không tải gì**.
-- Thiếu thì tự cài (chỉ lần đầu, 10–30 phút): tạo `.venv`, cài qua thư mục tạm `~/pip_tmp` với `--no-cache-dir` (tránh lỗi `No space left on device`), cài `torch`/`torchvision` bản CPU rồi `requirements-pi.txt`.
-- Chạy server ở `0.0.0.0:8000` với các biến mặc định `GV_DEV=1 GV_GPIO=mock GV_C2_SOURCE=http GV_TIMING_CSV=server/data/timing_pi.csv`.
+| Khối | Phần cứng / phần mềm | Vai trò |
+|---|---|---|
+| Nút làn (×2) | ESP32-S3-N16R8 CAM, camera OV2640, cảm biến siêu âm HC-SR04 | Phát hiện xe ở vạch dừng, chụp 3 khung ảnh, gửi lên Pi, báo "xe đã qua" |
+| Khối trung tâm | Raspberry Pi 4 Model B | Phát Wi-Fi, nhận ảnh, chạy AI, lưu dữ liệu, phục vụ web |
+| AI | YOLO26n (NCNN) tìm vùng biển · CRNN (ONNX) đọc ký tự | Đọc biển số trên CPU của Pi |
+| Giao diện | Web (HTML/JS) + API FastAPI | Người trực theo dõi lượt xe, duyệt các lượt AI chưa chắc, tra cứu lịch sử |
 
-Đợi tới khi thấy `[ai] đã nạp model trong ...s` và `Uvicorn running on http://0.0.0.0:8000`, rồi mở `http://<IP_CUA_PI>:8000` trên máy tính (xem IP bằng `hostname -I`), đăng nhập `truc1` / `truc1234`.
+**Không dùng thanh chắn / servo** (nhóm chốt ngày 16/12/2026). Quyết định "cho qua" hay "giữ lại" hiển thị trên web; Pi chạy với `GV_GPIO=mock`.
 
-Tuỳ chọn:
-| Lệnh | Tác dụng |
+## 3. Luồng xử lý một lượt xe
+
+1. Xe dừng ở vạch, HC-SR04 đo khoảng cách < 40 cm liên tục 250 ms → nút làn báo `C1_TRIGGER`.
+2. ESP32 chụp 3 khung ảnh và gửi `POST /esp32/capture` lên Pi.
+3. Pi tìm biển số (YOLO), nắn thẳng ảnh biển, đọc ký tự (CRNN) **3–5 lần**, chỉ nhận khi ≥ 3 lần cùng ra một biển hợp lệ.
+   Biển quá sát camera mà không tìm thấy thì Pi thu nhỏ ảnh ×2, ×4 rồi tìm lại.
+4. Đọc chắc chắn → ghi lượt VÀO (hoặc khớp phiên với lượt RA), cho qua. Không chắc chắn → `HOLD`, người trực xem ảnh trên web, nhập tay biển rồi bấm "Cho qua" hoặc "Từ chối".
+5. Xe rời vạch dừng (khoảng cách > 50 cm) → nút làn báo `C2_PASSED`, kết thúc lượt.
+
+## 4. Cấu trúc thư mục
+
+```
+README.md            giới thiệu đề tài (file này)
+README_DEV.md        hướng dẫn kỹ thuật: chạy trên Pi, kiểm thử, xoá dữ liệu, Wi-Fi
+firmware/            firmware Arduino cho nút làn ESP32-S3 CAM
+  README.md            cách nạp, chọn board, khác nhau giữa 2 làn
+  gatevision_node_in/  làn VÀO (cam-a)
+  gatevision_node_out/ làn RA  (cam-b)
+  gatevision_test_camera/  sketch thử camera
+  tham_khao/           bản cũ / ví dụ, không dùng khi chạy thật
+so_do_dau_noi/       sơ đồ và bảng đấu dây ESP32-S3 CAM + HC-SR04
+webapp/              phần mềm chạy trên Raspberry Pi 4
+  server/              API FastAPI, nghiệp vụ, CSDL SQLite
+  server/edge/         lớp biên: nhận ảnh từ ESP32, pipeline AI
+  server/models/       model AI đã huấn luyện (YOLO26n NCNN, CRNN ONNX)
+  web/                 giao diện người trực
+  chay_web.sh          chạy web + AI trên Pi (tự cài thư viện lần đầu)
+  xoa_du_lieu.py       xoá bớt lượt xe / ảnh cũ
+tests_web_ai/        bộ ảnh kiểm thử, script testcase và báo cáo kết quả
+```
+
+## 5. Cách chạy nhanh
+
+**Nạp firmware** (Arduino IDE 2, board *ESP32S3 Dev Module*, OPI PSRAM, Flash 16 MB, partition 3 MB APP): mở `firmware/gatevision_node_in/gatevision_node_in.ino` cho làn VÀO, `firmware/gatevision_node_out/gatevision_node_out.ino` cho làn RA. Chi tiết: [`firmware/README.md`](firmware/README.md). Đấu dây: [`so_do_dau_noi/BANG_DAU_NOI.md`](so_do_dau_noi/BANG_DAU_NOI.md).
+
+**Chạy web + AI trên Raspberry Pi 4:**
+```bash
+git clone -b dev https://github.com/mkhoi1005/CE410.R11-gatevision-embedded-system.git
+cd CE410.R11-gatevision-embedded-system
+GV_DEV=1 GV_GPIO=mock bash webapp/chay_web.sh
+```
+Mở `http://192.168.50.1:8000` (hoặc `http://<IP_CUA_PI>:8000`) trên điện thoại / laptop đã nối Wi-Fi `GateVision_AP`.
+
+## 6. Kết quả kiểm thử
+
+Bộ test tự động [`tests_web_ai/`](tests_web_ai/) cho 38 xe đi qua cả hai làn VÀO và RA, cộng 16 kịch bản nghiệp vụ: **92 testcase — 86 PASS, 6 SAFE-HOLD (chặn an toàn), 0 FAIL**. Báo cáo đầy đủ: [`tests_web_ai/results/BAO_CAO_TEST_WEB_AI.md`](tests_web_ai/results/BAO_CAO_TEST_WEB_AI.md).
+
+| Nhóm ảnh | Kết quả |
 |---|---|
-| `CHI_CAI=1 bash webapp/chay_web.sh` | Chỉ cài/kiểm tra thư viện, in `ALL LIBS OK`, không chạy web |
-| `CAI_LAI=1 bash webapp/chay_web.sh` | Xoá `.venv` và cài lại từ đầu (khi cài dở bị lỗi) |
-| `GV_DEV=0 GV_GPIO=pigpio bash webapp/chay_web.sh` | Chạy thật với servo/cảm biến (cần `sudo pigpiod`) |
-| `PORT=8080 bash webapp/chay_web.sh` | Đổi cổng web |
+| Xe máy VN chuẩn (8 xe) | 8/8 đọc đúng biển ở cả VÀO và RA, đóng phiên chính xác |
+| Xe hơi VN — ngoài phạm vi (8 xe) | 8/8 bị chặn an toàn, không tự cho qua |
+| Xe nước ngoài — ngoài phạm vi (8 xe) | 8/8 bị chặn an toàn |
+| Xe máy VN điều kiện khó: thiếu sáng, nghiêng, quá sát, chói (14 xe) | 11/14 tự cho qua đúng biển, 3/14 chuyển người trực, **0 lần cho qua sai biển** |
 
-Nếu báo thiếu chỗ trống: `rm -rf ~/.cache/pip /tmp/pip-* ~/pip_tmp`; nếu `df -h /` chỉ hiện 4–8G thì chạy `sudo raspi-config --expand-rootfs && sudo reboot`.
+Thời gian xử lý trên khối trung tâm cho một lượt xe máy chuẩn (đo trên PC): trung bình khoảng 107 ms (tìm biển ~30 ms, đọc ký tự ~58 ms), so với mục tiêu thiết kế ≤ 2000 ms.
 
-Trên Windows (thử trước trên PC): bấm đúp [`webapp/chay_web.bat`](webapp/chay_web.bat), cùng cơ chế "đủ thư viện thì chạy, thiếu thì cài".
+## 7. Giới hạn đã biết
 
-### 3. Kiểm thử
-
-Bắn thử 1 ảnh ngay trên Pi (mở cửa sổ SSH thứ 2):
-```bash
-cd ~/CE410.R11-gatevision-embedded-system/webapp && source .venv/bin/activate
-python -m server.edge.tools.sim_node --gate IN --image ../tests_web_ai/images/01_xe_may_greenparking/0013_05647_b.jpg --wait-ai 3.0
-```
-Chạy toàn bộ 92 testcase từ máy Windows bắn sang Pi:
-```powershell
-cd D:\KTHTMT\CE410.R11-gatevision-web-moi\webapp
-python -u -m server.edge.tools.test_web_cases --base http://<IP_CUA_PI>:8000
-```
-Xem timing và nhiệt độ CPU Pi: `cat webapp/server/data/timing_pi.csv`, `vcgencmd measure_temp`, `vcgencmd get_throttled`.
-
-### 4. Xoá bớt dữ liệu cũ (trước khi test lại)
-
-Mỗi lần chạy test ảnh hoặc chạy thật, server lưu thêm lượt xe ra/vào và ảnh vào `webapp/server/data/`. Script [`webapp/xoa_du_lieu.py`](webapp/xoa_du_lieu.py) xoá bớt phần này. Script chỉ dùng thư viện có sẵn của Python, không cần bật `.venv`, chạy được cả trên Pi và PC.
-
-1. **Tắt server trước** (Ctrl+C ở cửa sổ đang chạy `chay_web.sh`). Nếu server còn chạy ở cổng 8000, script sẽ cảnh báo.
-2. Chạy script trong thư mục `webapp`:
-   ```bash
-   cd ~/CE410.R11-gatevision-embedded-system/webapp
-   python3 xoa_du_lieu.py
-   ```
-   Trên PC: `cd D:\KTHTMT\CE410.R11-gatevision-web-moi\webapp` rồi `python xoa_du_lieu.py`.
-3. Script in thống kê (số lượt xe, số xe đang trong bãi, dung lượng ảnh) rồi cho chọn:
-   - `1` — **Xoá tất cả** lượt xe, phiên gửi xe, cảnh báo, ảnh và hàng đợi ảnh. Có hỏi thêm có xoá các file `timing*.csv` không.
-   - `2` — **Chỉ xoá dữ liệu cũ hơn N ngày**. Xe còn trong bãi luôn được giữ để cổng RA vẫn khớp được.
-   - `0` — Thoát, không xoá gì.
-4. Gõ `co` để xác nhận. Trước khi xoá, script tự sao lưu DB vào `webapp/server/data/sao_luu/` (muốn khôi phục thì tắt server, chép file sao lưu đè lên `server/data/gatevision.db`, xoá `gatevision.db-wal` và `gatevision.db-shm`).
-5. Bật lại server: `bash webapp/chay_web.sh` (nhớ giữ `GV_GPIO=mock` khi chỉ test, chưa gắn servo).
-
-**Luôn được giữ:** tài khoản đăng nhập, danh sách thiết bị ESP32.
-
-Chạy không cần menu (dùng trong script khác):
-| Lệnh | Tác dụng |
-|---|---|
-| `python3 xoa_du_lieu.py --tat-ca` | Xoá tất cả (vẫn hỏi `co`) |
-| `python3 xoa_du_lieu.py --tat-ca --xoa-timing` | Xoá tất cả kèm `timing*.csv` |
-| `python3 xoa_du_lieu.py --cu-hon 7` | Xoá dữ liệu cũ hơn 7 ngày |
-| `python3 xoa_du_lieu.py --tat-ca --dong-y` | Không hỏi lại |
-| `python3 xoa_du_lieu.py --khong-sao-luu` | Không sao lưu DB trước khi xoá |
-| `python3 xoa_du_lieu.py --data-dir <thu-muc>` | Khi server chạy với `GV_DATA_DIR` khác |
-
-Ghi chú: `test_web_cases --start-server` chạy trên server tạm nên không ghi vào dữ liệu chính. Khi bắn test sang server đang chạy với `GV_DEV=1`, bộ test tự gọi `/dev/sim/reset` trước khi chạy; script này dùng cho dữ liệu tích luỹ từ các lần chạy thật hoặc chạy với `GV_DEV=0`.
-
-### Cơ chế nhận dạng
-
-- Ảnh biển số được **nắn thẳng** trước khi OCR ([`webapp/server/edge/deskew.py`](webapp/server/edge/deskew.py)).
-- Mỗi xe được **đọc 3–5 lần** (nhiều khung / nhiều cách xử lý ảnh), chỉ mở chắn khi ≥ 3 lần cùng ra một biển hợp lệ và chiếm quá nửa. Chỉnh bằng `GV_READS_MIN`, `GV_READS_MAX`, `GV_READ_MIN_AGREE`.
-- **Biển quá sát camera:** khi ảnh gốc không tìm thấy biển, hệ thống thu nhỏ ảnh ×2 rồi ×4 (đặt ảnh vào nền xám lớn hơn) và tìm lại, mỗi khung tối đa một lần. Xe có biển bình thường không chậm thêm. Tắt bằng `GV_DET_ZOOM_OUT=0`.
-- **Không đọc được biển thì không cho qua**: chắn giữ hạ (`HOLD / UNREADABLE`), người trực kiểm tra trên web.
-
-## Cấu hình Wi-Fi cho ESP32-CAM
-
-Trong code Arduino / ESP-IDF của các node ESP32-CAM (cổng vào `IN` và cổng ra `OUT`), khai báo đúng thông tin mạng nội bộ của Pi 4:
-
-| Thông số | Giá trị |
-|---|---|
-| SSID | `GateVision_AP` |
-| Password | `12345678` |
-| Server URL (địa chỉ Pi 4) | `http://192.168.50.1:8000` |
-
-Ví dụ (Arduino):
-```cpp
-const char* WIFI_SSID  = "GateVision_AP";
-const char* WIFI_PASS  = "12345678";
-const char* SERVER_URL = "http://192.168.50.1:8000";   // node gửi ảnh tới SERVER_URL + "/esp32/capture"
-```
-
-**Kiểm tra:** sau khi nạp code và cấp nguồn cho ESP32-CAM, Serial Monitor phải in ra địa chỉ IP được cấp thuộc dải `192.168.50.10` – `192.168.50.50`.
+- OCR chưa có chữ `Đ` nên biển xe máy điện `MĐ` luôn chuyển người trực.
+- Ảnh rất mờ hoặc chụp chéo mạnh có thể bị đọc sai ký tự (nhầm mã tỉnh, thiếu một chữ số). Hệ thống đọc nhiều lần để giảm rủi ro nhưng không loại bỏ hoàn toàn; người trực vẫn là chốt cuối.
+- Khoảng cách phát hiện xe (`C1_ENTER_CM`, `C1_EXIT_CM`) cần đo lại theo bề ngang làn thật khi lắp đặt.

@@ -13,7 +13,7 @@ Thư mục này chứa bộ ảnh mẫu và kết quả kiểm chứng toàn b�
 
 ## 2. Cách chạy lại toàn bộ bộ test
 
-> Muốn xoá bớt lượt xe/ảnh cũ đã lưu trước khi test lại: tắt server rồi chạy `python xoa_du_lieu.py` trong thư mục `webapp` (xem mục *Xoá bớt dữ liệu cũ* trong [README chính](../README.md)).
+> Muốn xoá bớt lượt xe/ảnh cũ đã lưu trước khi test lại: tắt server rồi chạy `python xoa_du_lieu.py` trong thư mục `webapp` (xem mục *Xoá bớt dữ liệu cũ* trong [README_DEV.md](../README_DEV.md)).
 
 ### Chạy tự động hoàn toàn (tự bật server tạm, không đụng DB chính):
 ```bash

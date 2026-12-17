@@ -1,4 +1,15 @@
-# Hai bản firmware nút làn — GATE VISION
+# Firmware nút làn ESP32-S3 CAM — GATE VISION
+
+| Thư mục | Dùng để |
+|---|---|
+| [`gatevision_node_in/`](gatevision_node_in/) | **Làn VÀO** (`cam-a`, gate `IN`) — bản chạy thật |
+| [`gatevision_node_out/`](gatevision_node_out/) | **Làn RA** (`cam-b`, gate `OUT`) — bản chạy thật |
+| [`gatevision_test_camera/`](gatevision_test_camera/) | Thử camera: gửi ảnh định kỳ lên Pi, không cần cảm biến |
+| [`tham_khao/`](tham_khao/) | Bản cũ / ví dụ, không dùng khi chạy thật (xem `tham_khao/README.md`) |
+
+Sơ đồ đấu dây: [`../so_do_dau_noi/BANG_DAU_NOI.md`](../so_do_dau_noi/BANG_DAU_NOI.md).
+
+## Hai bản firmware nút làn
 
 Dựa trên `gatevision_node_in` của Khôi (nhánh `KHOI_DO_AN`), sửa cho khớp hai
 quyết định của nhóm ngày 15–16/12/2026.
@@ -22,7 +33,7 @@ Phần còn lại — `pins.h` và toàn bộ logic — giống hệt nhau.
 
 Bản gốc đọc cảm biến thứ hai bằng `digitalRead(PIN_C2)` (chân 47 / chân 14 trên
 AI-Thinker), tức là cần thêm một E18-D80NK sau thanh chắn. Nhóm đã chốt mỗi làn
-một HC-SR04 — và chính `so_do_dau_noi/BANG_DAU_NOI.md` của Khôi cũng chỉ vẽ một
+một HC-SR04 — và chính [`so_do_dau_noi/BANG_DAU_NOI.md`](../so_do_dau_noi/BANG_DAU_NOI.md) của Khôi cũng chỉ vẽ một
 cảm biến, ghi rõ "Không dùng E18-D80NK".
 
 Nay "xe đã qua" suy ra từ **chính cảm biến ở vạch dừng**:

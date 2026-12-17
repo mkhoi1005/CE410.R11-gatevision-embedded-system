@@ -4,7 +4,7 @@ Sơ đồ: `so_do_dau_noi.png` (vẽ lại bằng `python ve_so_do.py` → `so_d
 Sơ đồ đấu một nút làn theo đúng hàng domino của bo ESP32-S3-CAM (IO14 → TRIG, IO47 → ECHO qua chia áp 1 kΩ / 2 kΩ, 5V, GND): [`dau_noi_mot_nut_lan_domino.png`](dau_noi_mot_nut_lan_domino.png). Hai làn đấu y hệt nhau.
 
 ![Đấu nối một nút làn theo hàng domino](dau_noi_mot_nut_lan_domino.png)
-Mỗi làn có 1 ESP32-S3-N16R8 CAM và 1 cảm biến phát hiện xe. Chân GPIO theo `gatevision_node_in/pins.h`.
+Mỗi làn có 1 ESP32-S3-N16R8 CAM và 1 cảm biến phát hiện xe. Chân GPIO theo [`firmware/gatevision_node_in/pins.h`](../firmware/gatevision_node_in/pins.h).
 
 ## Làn VÀO (`cam-a`, gate IN): C1 = HC-SR04
 
