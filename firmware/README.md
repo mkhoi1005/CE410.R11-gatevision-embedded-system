@@ -4,6 +4,7 @@
 |---|---|
 | [`gatevision_node_in/`](gatevision_node_in/) | **Làn VÀO** (`cam-a`, gate `IN`) — bản chạy thật |
 | [`gatevision_node_out/`](gatevision_node_out/) | **Làn RA** (`cam-b`, gate `OUT`) — bản chạy thật |
+| [`gatevision_xem_cam/`](gatevision_xem_cam/) | **Xem camera trên máy tính**: bo tự phát Wi-Fi, mở trình duyệt là thấy video trực tiếp. Dùng để căn góc và chỉnh hướng ảnh |
 | [`gatevision_test_camera/`](gatevision_test_camera/) | Thử camera: gửi ảnh định kỳ lên Pi, không cần cảm biến |
 | [`tham_khao/`](tham_khao/) | Bản cũ / ví dụ, không dùng khi chạy thật (xem `tham_khao/README.md`) |
 
@@ -83,9 +84,38 @@ bản gốc dùng.
 | TRIG | **IO14** | có trên domino, không trùng chân camera |
 | ECHO | **IO47** | nằm ngay cạnh IO14, đi dây gọn — **phải qua chia áp 1k/2k** |
 
+## Hướng ảnh
+
+Bo hiện gắn **xoay 180°** (hai cổng USB-C quay xuống dưới), nên cả hai bản đặt:
+
+```c
+#define CAM_VFLIP            1
+#define CAM_HMIRROR          1
+```
+
+Xoay 180° = lật dọc **cộng** lật ngang. Chỉ bật một trong hai thì ảnh dựng lên
+được nhưng chữ bị ngược như soi gương, và AI không đọc nổi biển (đã thử: 0/8 biển).
+
+Nếu sau này lắp xoay bo lại thì phải sửa hai dòng này. Dùng `gatevision_xem_cam`
+để xem trực tiếp rồi bấm nút "Chép cấu hình" là ra đúng mấy dòng cần dán vào đây.
+
 ## Nạp
 
-Arduino IDE 2, board **ESP32S3 Dev Module**, PSRAM **OPI PSRAM**, Flash **16MB**,
-Partition **16M Flash (3MB APP/9.9MB FATFS)**, USB CDC On Boot **Enabled**.
+Bo của nhóm là bản **4 MB flash**. Arduino IDE 2, board **ESP32S3 Dev Module**, và:
+
+| Mục trong Tools | Chọn |
+|---|---|
+| Flash Size | **4MB (32Mb)** |
+| Partition Scheme | **Huge APP (3MB No OTA/1MB SPIFFS)** |
+| USB CDC On Boot | **Disabled** |
+| PSRAM | **OPI PSRAM** (nếu báo không thấy PSRAM thì đổi **QSPI PSRAM**) |
+| Flash Mode | QIO 80MHz |
+
+Chọn nhầm Flash Size 16MB là bo boot lặp vô hạn, Serial in mãi
+`partition 3 invalid - offset 0x310000 ... exceeds flash chip size 0x400000`.
+Gặp lỗi đó thì bật **Erase All Flash Before Sketch Upload** một lần rồi nạp lại.
+
+`USB CDC On Boot: Enabled` đẩy Serial ra cổng USB gốc của ESP32 chứ không ra chip
+nạp, nên Serial Monitor im lặng dù chương trình vẫn chạy bình thường.
 
 Nạp xong Serial 115200 phải in đúng tên cổng, rồi **dán nhãn lên bo ngay**.

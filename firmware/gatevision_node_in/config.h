@@ -72,8 +72,10 @@
 // Xem 1 ảnh trên web: chữ trên biển bị NGƯỢC như soi gương -> CAM_HMIRROR 1;
 // ảnh bị LỘN NGƯỢC trên-dưới -> CAM_VFLIP 1; xoay 180 độ -> cả hai = 1.
 // AI KHÔNG đọc được ảnh bị gương / lật (đã thử: 0/8 biển).
-#define CAM_VFLIP            0
-#define CAM_HMIRROR          0
+// 22/12/2026: bo gan XOAY 180 do (hai cong USB-C quay xuong duoi) ->
+// bat ca VFLIP va HMIRROR. Rieng mot trong hai se lam chu bi nguoc nhu guong.
+#define CAM_VFLIP            1
+#define CAM_HMIRROR          1
 #define CAM_BRIGHTNESS       0       // -2..2  ảnh tối thì tăng, biển bị chói trắng thì giảm
 #define CAM_CONTRAST         1       // -2..2  tăng nhẹ cho chữ đen trên nền trắng rõ hơn
 #define CAM_AE_LEVEL         0       // -2..2  bù phơi sáng; biển phản quang bị cháy sáng thì đặt -1
