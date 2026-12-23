@@ -120,7 +120,7 @@ class Http:
             self.conn.close()
         self.conn = None
 
-    def call(self, method, path, body=None, headers=None, timeout=20):
+    def call(self, method, path, body=None, headers=None, timeout=20, raw=False):
         h = {"Authorization": f"Bearer {self.token}", **(headers or {})}
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False).encode()
@@ -143,6 +143,8 @@ class Http:
             except Exception:
                 self.close()
                 raise
+        if raw and r.status < 400:
+            return data
         try:
             j = json.loads(data) if data else {}
         except ValueError:

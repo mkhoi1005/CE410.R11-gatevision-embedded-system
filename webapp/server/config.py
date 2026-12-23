@@ -35,7 +35,8 @@ def cloud_approve() -> bool:
 
 
 def sync_takeover() -> bool:
-    """Phía Pi: cho máy này thay máy cổng cũ trên web public (XÓA bản sao cũ ở đó). Chỉ đặt một lần khi đổi máy."""
+    """Phía Pi: cho máy này thay máy cổng cũ trên web public, bắt đầu lại từ dữ liệu của
+    máy này (bản sao cũ được cất vào luu_tru/ ở đó). Pi mới thay Pi hỏng thì dùng khoi_phuc_du_lieu.py, đừng dùng cờ này."""
     return os.environ.get("GV_SYNC_TAKEOVER") == "1"
 
 

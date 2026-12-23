@@ -161,7 +161,7 @@ Kiểm chứng riêng cho chế độ server thật:
 
 ## Web public (23/12/2026)
 
-Cùng giao diện, đặt trên Internet, bắt buộc đăng nhập, duyệt được từ xa. Cài đặt: `deploy/HUONG_DAN_WEB_PUBLIC.md`. Kiểm thử tự động: `server/tests/test_cloud_sync.py` (9 bài, chạy hai server thật nối với nhau). Kiểm tra bằng tay sau khi cài:
+Cùng giao diện, đặt trên Internet, bắt buộc đăng nhập, duyệt được từ xa. Cài đặt: `deploy/HUONG_DAN_WEB_PUBLIC.md`. Kiểm thử tự động: `server/tests/test_cloud_sync.py` (12 bài, chạy hai server thật nối với nhau). Kiểm tra bằng tay sau khi cài:
 
 | # | Làm | Kết quả mong đợi |
 |---|---|---|
@@ -171,3 +171,4 @@ Cùng giao diện, đặt trên Internet, bắt buộc đăng nhập, duyệt đ
 | P4 | Rút dây Internet của Pi, chờ 1 phút | Web public báo "Cổng đang mất kết nối", nút duyệt khóa; web tại cổng vẫn chạy |
 | P5 | Cho 2 xe vào lúc đang mất mạng, rồi cắm lại | Web public tự có thêm 2 lượt đó |
 | P6 | Xóa một lượt ở web tại cổng | Web public mất lượt đó |
+| P7 | Tắt server ở cổng, đợi 1 phút, chạy `python3 khoi_phuc_du_lieu.py` trên máy khác có cùng `cloud.env`, rồi bật server | Máy đó có đủ lượt xe, xe trong bãi và ảnh; web public nối lại được |

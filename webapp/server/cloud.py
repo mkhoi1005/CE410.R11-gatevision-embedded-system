@@ -15,6 +15,7 @@ import time
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from . import config, db, logic
@@ -162,7 +163,8 @@ def _source_ok(source_id):
     have = meta("source_id")
     if have and source_id != have:
         raise ApiError(409, "SOURCE_MISMATCH", "Web public đang nhận dữ liệu từ một máy cổng khác. "
-                       "Nếu muốn thay bằng máy này (xóa dữ liệu cũ trên web public), chạy một lần với GV_SYNC_TAKEOVER=1.")
+                       "Pi mới thay Pi hỏng: chạy python3 khoi_phuc_du_lieu.py. Muốn bắt đầu lại từ dữ liệu của máy này: "
+                       "chạy một lần với GV_SYNC_TAKEOVER=1.")
 
 
 class PushIn(BaseModel):
@@ -276,8 +278,28 @@ def _gc_media(ids):
                 db.conn.execute("DELETE FROM sync_media WHERE path LIKE ?", (d.name + "/%",))
 
 
+def _archive():
+    """Cất bản sao cũ vào data/luu_tru/<thời điểm>/ (CSDL + ảnh) trước khi nhận máy cổng khác. Không kèm tài khoản."""
+    if not db.one("SELECT 1 FROM events LIMIT 1") and not db.one("SELECT 1 FROM lot_sessions LIMIT 1"):
+        return
+    d = config.data_dir() / "luu_tru" / time.strftime("%Y%m%d-%H%M%S", time.gmtime())
+    d.mkdir(parents=True)
+    dst = db.sqlite3.connect(str(d / "gatevision.db"))
+    try:
+        db.conn.backup(dst)
+        with dst:
+            dst.execute("DELETE FROM auth_sessions")
+            dst.execute("DELETE FROM users")
+    finally:
+        dst.close()
+    if _media_root().is_dir():
+        shutil.move(str(_media_root()), str(d / "events"))
+    print(f"[cloud] đã cất bản sao của máy cổng cũ vào {d}", flush=True)
+
+
 def wipe():
-    """Đổi sang máy cổng khác: bỏ bản sao cũ. Giữ tài khoản đăng nhập."""
+    """Đổi sang máy cổng khác: cất bản sao cũ rồi bắt đầu bản mới. Giữ tài khoản đăng nhập."""
+    _archive()                      # lỗi khi cất thì dừng ở đây, không xóa gì
     with db.conn:
         for t in (*COLS, "sync_media"):
             db.conn.execute(f"DELETE FROM {t}")
@@ -320,6 +342,30 @@ async def media_put(eid: str, name: str, request: Request, _=Depends(pi_ok)):
     with db.conn:
         db.conn.execute("INSERT OR REPLACE INTO sync_media(path, sha) VALUES (?, ?)", (path, sha))
     return {}
+
+
+# ---------------------------------------------------------------- lấy bản sao về (khoi_phuc_du_lieu.py)
+@router.get("/info")
+async def info(_=Depends(pi_ok)):
+    return {"source_id": meta("source_id"), "cloud_id": meta("cloud_id"), "last_sync": link.last_sync, "online": link.online,
+            "counts": {t: db.one(f"SELECT COUNT(*) FROM {t}")[0] for t in COLS}}
+
+
+@router.get("/export/{table}")
+async def export(table: str, offset: int = 0, limit: int = 500, _=Depends(pi_ok)):
+    if table not in COLS:
+        raise ApiError(404, "NOT_FOUND", "Không có bảng này.")
+    rows = db.all_(f"SELECT {','.join(COLS[table])} FROM {table} ORDER BY {COLS[table][0]} LIMIT ? OFFSET ?",
+                   (max(1, min(limit, 1000)), max(0, offset)))
+    return {"items": [dict(r) for r in rows]}
+
+
+@router.get("/media/{eid}/{name}")
+async def media_get(eid: str, name: str, _=Depends(pi_ok)):
+    f = _media_root() / eid / name
+    if not MEDIA_NAME.fullmatch(f"{eid}/{name}") or not f.is_file():
+        raise ApiError(404, "NOT_FOUND", "Không có ảnh này.")
+    return FileResponse(f)
 
 
 # ---------------------------------------------------------------- lệnh duyệt từ xa

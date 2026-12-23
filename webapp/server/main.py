@@ -43,12 +43,13 @@ def seed_first_run():
         return
     for did, gate, ip, rssi in (("cam-a", "IN", "192.168.4.11", -58), ("cam-b", "OUT", "192.168.4.12", -66)):
         with db.conn:
-            db.conn.execute("INSERT INTO devices(device_id,gate,ip,rssi,state,online,last_seen,boot_at,stream_url) VALUES (?,?,?,?,?,?,?,?,NULL)",
+            db.conn.execute("INSERT OR IGNORE INTO devices(device_id,gate,ip,rssi,state,online,last_seen,boot_at,stream_url) VALUES (?,?,?,?,?,?,?,?,NULL)",
                             (did, gate, ip, rssi, "IDLE" if config.dev() else "OFFLINE", int(config.dev()), now, time.time() - 86400))
     if config.dev():
         add_user("admin", "Quản trị", "admin", "admin123")
         add_user("truc1", "Nhân viên trực 1", "staff", "truc1234", must_change=False)
-        seed_demo()
+        if not db.one("SELECT 1 FROM events LIMIT 1"):      # vừa khôi phục từ web public thì không trộn dữ liệu mẫu vào
+            seed_demo()
     else:
         seed_admin()
 

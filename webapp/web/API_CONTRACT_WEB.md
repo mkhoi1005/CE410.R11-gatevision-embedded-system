@@ -198,4 +198,4 @@ Web public chạy cùng code với `GV_ROLE=cloud`, cùng hợp đồng ở trê
 - WebSocket thêm: `link_status` (dữ liệu như `GET /link`), `resync` (`{}`: hãy tải lại mọi danh sách, dùng sau khi gửi bù).
 - Khi cổng mất kết nối quá 40 giây: thiết bị `online=false`, thanh chắn `UNKNOWN`.
 
-**Pi ↔ web public** (`Authorization: Bearer GV_SYNC_TOKEN`, Pi luôn là bên gọi): `POST /sync/media/need`, `PUT /sync/media/{event_id}/{full|plate}.{jpg|svg}` (kèm `X-SHA256`), `POST /sync/push`, `GET /sync/commands` (chờ tối đa 25 giây), `POST /sync/result`.
+**Pi ↔ web public** (`Authorization: Bearer GV_SYNC_TOKEN`, Pi luôn là bên gọi): `POST /sync/media/need`, `PUT /sync/media/{event_id}/{full|plate}.{jpg|svg}` (kèm `X-SHA256`), `POST /sync/push`, `GET /sync/commands` (chờ tối đa 25 giây), `POST /sync/result`; lấy bản sao về: `GET /sync/info`, `GET /sync/export/{events|lot_sessions|alerts|devices}?offset=&limit=`, `GET /sync/media/{event_id}/{tên ảnh}`.

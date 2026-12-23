@@ -189,6 +189,60 @@ def test_other_machine_cannot_overwrite(pair, tmp_path):
     pc.start()
     until(lambda: items(w, "/events") == [], 15)
     pc.stop()
+    # bản sao của máy cũ được cất lại, không mất; không kèm tài khoản
+    old = next((web.data / "luu_tru").iterdir())
+    con = sqlite3.connect(old / "gatevision.db")
+    assert con.execute("SELECT COUNT(*) FROM events").fetchone()[0] == len(before)
+    assert con.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
+    con.close()
+    assert list((old / "events").glob("*/full.svg"))
+
+
+def restore(data, port, base, *args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GV_")}
+    env.update(GV_DATA_DIR=str(data), GV_CLOUD_URL=base, GV_SYNC_TOKEN=TOKEN, PORT=str(port), PYTHONUTF8="1")
+    return subprocess.run([sys.executable, "khoi_phuc_du_lieu.py", *args], cwd=WEBAPP, env=env, capture_output=True, text=True,
+                          encoding="utf-8", input="khong\n", timeout=60)
+
+
+@pytest.mark.parametrize("started_before", [False, True])
+def test_new_pi_restores_everything(pair, tmp_path, started_before):
+    """Pi cũ hỏng: Pi mới lấy lại đủ dữ liệu và ảnh, rồi đẩy tiếp như chưa có gì xảy ra."""
+    pi, web, p, w = pair
+    until(lambda: w.get("/api/v1/link").json()["online"] and same(p, w), 15)
+    sim(p, "burst"); sim(p, "in_ok")
+    until(lambda: same(p, w), 20)
+    evs, lot = items(w, "/events?limit=200"), items(w, "/sessions?status=IN")
+    imgs = {e["image_url"]: p.get(e["image_url"]).content for e in evs}
+    new, port = tmp_path / "pi2", free_port()
+    r = restore(new, port, web.base, "--dong-y")               # máy cũ còn đang nối: từ chối
+    assert r.returncode == 1 and "Đang có một máy cổng" in r.stdout and not new.exists()
+    pi.stop()
+    until(lambda: not w.get("/api/v1/link").json()["online"], 45)
+    if started_before:                                          # Pi mới lỡ chạy thử trước đó, có dữ liệu mẫu và tài khoản
+        s = Server(new, port, GV_DEV="1"); s.stop()
+    assert "Đã thôi" in restore(new, port, web.base).stdout     # không gõ "co" thì không làm gì
+    r = restore(new, port, web.base, "--dong-y")
+    assert r.returncode == 0, r.stdout + r.stderr
+    s = Server(new, port, GV_DEV="1", GV_CLOUD_URL=web.base)    # KHÔNG cần GV_SYNC_TAKEOVER
+    with s.client() as q:
+        assert q.post("/api/v1/auth/login", json={"username": "truc1", "password": "truc1234"}).status_code == 200
+        assert items(q, "/events?limit=200") == evs and items(q, "/sessions?status=IN") == lot
+        assert all(q.get(u).content == b for u, b in imgs.items())
+        until(lambda: w.get("/api/v1/link").json()["online"], 15, lambda: s.log.read_text(encoding="utf-8"))
+        sim(q, "out_ok")                                        # xe gửi từ hồi Pi cũ vẫn ra được
+        assert items(q, "/events")[0]["decision"] == "OPEN" and items(q, "/events")[0]["event_id"] > evs[0]["event_id"]
+        until(lambda: same(q, w))
+        assert len(items(w, "/events?limit=200")) == len(evs) + 1
+    s.stop()
+
+
+def test_export_needs_token(pair):
+    pi, web, p, w = pair
+    for path in ("/sync/info", "/sync/export/events", "/sync/media/1/full.svg"):
+        assert w.get(path).status_code == 401                   # tài khoản web, kể cả admin, không dùng được đường này
+    ok = {"Authorization": f"Bearer {TOKEN}"}
+    assert w.get("/sync/export/users", headers=ok).status_code == 404
 
 
 def test_public_side_is_closed_without_login_or_token(pair):
