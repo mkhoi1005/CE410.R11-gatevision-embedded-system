@@ -30,6 +30,9 @@ if [ -f /etc/caddy/Caddyfile ] && ! grep -q "GATE VISION" /etc/caddy/Caddyfile &
 fi
 
 say "1/5 Cai goi he thong"
+# Ubuntu (needrestart) mo bang hoi "khoi dong lai dich vu nao" sau khi cai goi; bang bi an nen script dung im.
+# Tat bang hoi, va khong tu khoi dong lai dich vu nao khac tren may.
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
 apt-get update -qq
 apt-get install -y -qq python3 python3-venv rsync curl gnupg debian-keyring debian-archive-keyring apt-transport-https >/dev/null
 if ! command -v caddy >/dev/null; then
