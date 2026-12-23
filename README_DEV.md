@@ -107,6 +107,10 @@ Chạy không cần menu (dùng trong script khác):
 
 Ghi chú: `test_web_cases --start-server` chạy trên server tạm nên không ghi vào dữ liệu chính. Khi bắn test sang server đang chạy với `GV_DEV=1`, bộ test tự gọi `/dev/sim/reset` trước khi chạy; script này dùng cho dữ liệu tích luỹ từ các lần chạy thật hoặc chạy với `GV_DEV=0`.
 
+### 5. Web public (xem và duyệt từ Internet)
+
+Pi có thể đẩy bản sao dữ liệu lên một web đặt trên máy ảo, cần đăng nhập. Mặc định tắt; bật bằng file `webapp/cloud.env`. Hướng dẫn: [`webapp/deploy/HUONG_DAN_WEB_PUBLIC.md`](webapp/deploy/HUONG_DAN_WEB_PUBLIC.md).
+
 ### Cơ chế nhận dạng
 
 - Ảnh biển số được **nắn thẳng** trước khi OCR ([`webapp/server/edge/deskew.py`](webapp/server/edge/deskew.py)).

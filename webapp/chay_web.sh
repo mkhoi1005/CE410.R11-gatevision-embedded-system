@@ -99,6 +99,12 @@ fi
 # ------------------------------------------------------------------ 3. chay web + AI
 # Mac dinh cho Pi 4 khi chua noi phan cung that (giong quy trinh test). Doi khi chay that:
 #   GV_DEV=0 GV_GPIO=pigpio bash chay_web.sh
+# Co file cloud.env (GV_CLOUD_URL, GV_SYNC_TOKEN) thi day du lieu len web public. Xem deploy/HUONG_DAN_WEB_PUBLIC.md
+if [ -f cloud.env ]; then
+  while IFS='=' read -r k v; do
+    case "$k" in GV_CLOUD_URL|GV_SYNC_TOKEN|GV_CLOUD_APPROVE) export "$k=$(printf '%s' "$v" | tr -d '\r')" ;; esac
+  done < cloud.env
+fi
 export GV_DEV="${GV_DEV:-1}"
 export GV_GPIO="${GV_GPIO:-mock}"
 export GV_C2_SOURCE="${GV_C2_SOURCE:-http}"

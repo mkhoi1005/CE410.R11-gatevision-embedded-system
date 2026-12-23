@@ -186,3 +186,16 @@ Hành vi của web: tự kết nối lại (chờ tăng dần, tối đa vài gi
 3. Có thêm `event_updated`, `/users` đầy đủ, `/stats` như trên không.
 4. Nếu giữ RFID (D3): thêm `uid` vào Event và Session.
 5. Quyền hạn: `staff` có được "Cho qua" không, hay chỉ `admin`? v2 chưa nói, đề xuất cả hai.
+
+## Web public (23/12/2026)
+
+Web public chạy cùng code với `GV_ROLE=cloud`, cùng hợp đồng ở trên, chỉ khác các điểm sau. Cài đặt: `deploy/HUONG_DAN_WEB_PUBLIC.md`.
+
+- `/js/config.js` có thêm `CLOUD: true|false`.
+- `GET /link` (đã đăng nhập, có ở cả hai phía): `{"role":"cloud"|"gate","enabled":true,"online":true,"last_sync":"...","pending":0,"approve":true,"error":null,"url":null}`. `pending` = số mục Pi còn chờ gửi; `approve` = cổng cho duyệt từ xa.
+- `POST /gate/{gate}/override` trên web public được chuyển về Pi thực hiện; `resolution.operator_id = null`, `operator_name` có đuôi `(từ xa)`. Lỗi nghiệp vụ của Pi trả nguyên vẹn, thêm: 503 `GATE_OFFLINE` (chưa gửi), 504 `GATE_TIMEOUT` (cổng không trả lời), 403 `REMOTE_DISABLED`.
+- `manual-open` và `POST /events/delete` trên web public: 403 `GATE_ONLY`.
+- WebSocket thêm: `link_status` (dữ liệu như `GET /link`), `resync` (`{}`: hãy tải lại mọi danh sách, dùng sau khi gửi bù).
+- Khi cổng mất kết nối quá 40 giây: thiết bị `online=false`, thanh chắn `UNKNOWN`.
+
+**Pi ↔ web public** (`Authorization: Bearer GV_SYNC_TOKEN`, Pi luôn là bên gọi): `POST /sync/media/need`, `PUT /sync/media/{event_id}/{full|plate}.{jpg|svg}` (kèm `X-SHA256`), `POST /sync/push`, `GET /sync/commands` (chờ tối đa 25 giây), `POST /sync/result`.

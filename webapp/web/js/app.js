@@ -34,7 +34,7 @@ function app() {
   const fmt = new Intl.DateTimeFormat('vi-VN', { timeZone: cfg.TZ, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
   return {
-    cfg, mock: cfg.USE_MOCK, devtools: !!(cfg.USE_MOCK || cfg.DEV_TOOLS), gates: GATES, titles: TITLES,
+    cfg, cloud: !!cfg.CLOUD, link: null, mock: cfg.USE_MOCK, devtools: !!(cfg.USE_MOCK || cfg.DEV_TOOLS), gates: GATES, titles: TITLES,
     booted: false, user: null, route: 'dashboard',
     loginForm: { username: '', password: '', error: '', busy: false },
     events: [], alerts: [], devices: [], sessions: [], stats: null, users: [], moReasons: MO_REASONS,
@@ -83,7 +83,7 @@ function app() {
       this.syncRoute();
     },
     async resync() {
-      await Promise.all([this.loadEvents(), this.loadAlerts(), this.loadDevices(), this.loadSessions(), this.loadStats(), this.loadGates()]);
+      await Promise.all([this.loadEvents(), this.loadAlerts(), this.loadDevices(), this.loadSessions(), this.loadStats(), this.loadGates(), this.loadLink()]);
     },
     syncRoute() {
       let h = location.hash.slice(1);
@@ -92,7 +92,7 @@ function app() {
       if (h === 'history') this.loadHistory(true);
       if (h === 'lot') this.loadSessions();
       if (h === 'stats') this.loadStats();
-      if (h === 'devices') this.loadDevices();
+      if (h === 'devices') { this.loadDevices(); this.loadLink(); }
       if (h === 'users') this.loadUsers();
     },
     go(r) { location.hash = r; },
@@ -136,6 +136,7 @@ function app() {
     async loadDevices() { try { this.devices = (await api.request('GET', '/devices')).items; } catch (_) {} },
     async loadSessions() { try { this.sessions = (await api.request('GET', '/sessions', { query: { status: 'IN' } })).items; } catch (_) {} },
     async loadGates() { try { (await api.request('GET', '/gates')).items.forEach(g => { this.gateSt[g.gate] = g; }); } catch (_) {} },
+    async loadLink() { if (cfg.USE_MOCK) return; try { this.link = await api.request('GET', '/link'); } catch (_) {} },
     async loadStats() { try { this.stats = await api.request('GET', '/stats'); } catch (_) {} },
     async loadUsers() { try { this.users = (await api.request('GET', '/users')).items; } catch (e) { this.say(e.message, 'err'); } },
     async loadHistory(reset) {
@@ -211,6 +212,8 @@ function app() {
         if (fresh && d.type === 'C2_TIMEOUT') { this.beep(); this.say('Thanh chắn ' + this.gateName(this.alertGate(d)) + ' đang giữ mở, cần ra kiểm tra.', 'err'); }
       }
       else if (m.type === 'gate_status') { this.gateSt[d.gate] = d; }
+      else if (m.type === 'link_status') { this.link = d; }
+      else if (m.type === 'resync') { this.resync(); }
       else if (m.type === 'events_deleted') { this.dropEvents(d.ids || []); }
       else if (m.type === 'device_status') { this.upsert(this.devices, d, 'device_id'); if (d.online) this.camErr[d.gate] = false; }
       clearTimeout(this.refreshT);
@@ -262,6 +265,7 @@ function app() {
       const v = this.camView(gate);
       return v.kind === 'live' ? 'Trực tiếp' : v.kind === 'last' ? 'Ảnh lượt gần nhất · ' + this.timeShort(v.time) : v.kind === 'demo' ? 'Hình mẫu (giả lập)' : '';
     },
+    // web public vẫn cho xem ảnh cũ khi cổng mất mạng
     camOk(gate) { const d = this.device(gate); return !!(d && d.online) && !this.camErr[gate]; },
     statusInfo(ev) { return STATUS[ev.status] || STATUS.OK; },
     // con dấu trên vé gửi xe: kết quả cuối cùng của lượt
@@ -287,7 +291,10 @@ function app() {
     pct(c) { return c == null ? 0 : Math.round(c * 100); },
     holdLeft(ev) { return ev.hold_expires_at ? Math.max(0, Math.floor((Date.parse(ev.hold_expires_at) - this.nowMs) / 1000)) : 0; },
     holdText(ev) { const s = this.holdLeft(ev); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
-    canAct(ev) { return this.wsState === 'up' && this.holdLeft(ev) > 0; },
+    // web public: Pi phải đang nối và cho phép duyệt từ xa
+    get linkDown() { return this.cloud && !!this.link && !this.link.online; },
+    get remoteOk() { return !this.cloud || !!(this.link && this.link.online && this.link.approve); },
+    canAct(ev) { return this.wsState === 'up' && this.remoteOk && this.holdLeft(ev) > 0; },
     time(iso) { return iso ? fmt.format(new Date(iso)).replace(',', '') : '—'; },
     timeShort(iso) { return iso ? this.time(iso).split(' ')[0] : '—'; },
     ago(iso) {
@@ -364,7 +371,7 @@ function app() {
 
     /* ---------- xóa lịch sử (admin) ---------- */
     get isAdmin() { return !!(this.user && this.user.role === 'admin'); },
-    get canDelete() { return !!this.user; },   // admin và nhân viên trực đều xóa được lịch sử (16/12/2026)
+    get canDelete() { return !!this.user && !this.cloud; },   // admin và nhân viên trực đều xóa được lịch sử (16/12/2026), chỉ trên web tại cổng
     isSel(id) { return this.sel.includes(id); },
     toggleSel(id) { this.sel = this.isSel(id) ? this.sel.filter(x => x !== id) : this.sel.concat(id); },
     get allSel() { return this.hist.items.length > 0 && this.hist.items.every(e => this.sel.includes(e.event_id)); },

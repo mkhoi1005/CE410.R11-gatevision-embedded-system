@@ -7,8 +7,41 @@ ROOT = Path(__file__).resolve().parent
 
 
 def dev() -> bool:
-    """GV_DEV=1: bật dữ liệu mẫu, tài khoản thử và công cụ mô phỏng. KHÔNG bật khi chạy thật."""
-    return os.environ.get("GV_DEV") == "1"
+    """GV_DEV=1: bật dữ liệu mẫu, tài khoản thử và công cụ mô phỏng. KHÔNG bật khi chạy thật.
+    Web public không bao giờ chạy chế độ thử (tài khoản mẫu có mật khẩu ai cũng biết)."""
+    return os.environ.get("GV_DEV") == "1" and not cloud()
+
+
+# ---------- web public (xem deploy/HUONG_DAN_WEB_PUBLIC.md) ----------
+def cloud() -> bool:
+    """GV_ROLE=cloud: chạy như web public. Chỉ giữ bản sao dữ liệu do Pi đẩy lên và chuyển lệnh duyệt về Pi;
+    không có lớp biên, không nhận ảnh từ ESP32. Mặc định (không đặt) là server tại cổng."""
+    return os.environ.get("GV_ROLE", "") == "cloud"
+
+
+def cloud_url() -> str:
+    """Phía Pi: địa chỉ web public để đẩy dữ liệu lên, ví dụ https://ten.duckdns.org. Để trống = không đẩy."""
+    return os.environ.get("GV_CLOUD_URL", "").strip().rstrip("/")
+
+
+def sync_token() -> str:
+    """Mã bí mật chung giữa Pi và web public."""
+    return os.environ.get("GV_SYNC_TOKEN", "").strip()
+
+
+def cloud_approve() -> bool:
+    """Phía Pi: GV_CLOUD_APPROVE=0 thì web public chỉ xem, không duyệt được từ xa."""
+    return os.environ.get("GV_CLOUD_APPROVE", "1") == "1"
+
+
+def sync_takeover() -> bool:
+    """Phía Pi: cho máy này thay máy cổng cũ trên web public (XÓA bản sao cũ ở đó). Chỉ đặt một lần khi đổi máy."""
+    return os.environ.get("GV_SYNC_TAKEOVER") == "1"
+
+
+def cookie_secure() -> bool:
+    """Web public chạy HTTPS nên cookie đăng nhập chỉ được gửi qua HTTPS."""
+    return os.environ.get("GV_COOKIE_SECURE", "1" if cloud() else "0") == "1"
 
 
 def web_dir() -> Path:
@@ -26,7 +59,7 @@ def hold_max_s() -> int:
 def edge_autostart() -> bool:
     """GV_EDGE_AUTOSTART=1 (mặc định): bật lớp biên (thanh chắn, hàng đợi, model) ngay lúc server khởi động,
     để nút "Cho qua"/"Mở chắn bằng tay" mở được chắn kể cả khi chưa có lượt chụp nào. Đặt 0 khi chạy pytest."""
-    return os.environ.get("GV_EDGE_AUTOSTART", "1") == "1"
+    return os.environ.get("GV_EDGE_AUTOSTART", "1") == "1" and not cloud()
 
 
 def dev_c2_delay_s() -> float:

@@ -50,6 +50,7 @@ build/
 
 # Bí mật và cấu hình riêng từng máy (không bao giờ push)
 .env
+cloud.env
 secrets.h
 
 # Gói nén sinh ra khi đóng gói

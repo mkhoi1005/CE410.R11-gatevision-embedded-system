@@ -268,6 +268,7 @@ def start_temp_server():
         "GV_C2_TIMEOUT_S": "2.5",
         "GV_DEV_C2_DELAY_S": "9999",
         "GV_HOLD_MAX_S": "120",
+        "GV_CLOUD_URL": "",
     })
     log_f = (tmp_dir / "server.log").open("w", encoding="utf-8")
     proc = subprocess.Popen(

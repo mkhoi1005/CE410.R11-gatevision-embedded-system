@@ -158,3 +158,16 @@ Kiểm chứng riêng cho chế độ server thật:
 - Nguồn luồng video (Q8): ESP32 trực tiếp hay qua Pi. Web đã đọc `stream_url` từ API nên đổi nguồn không phải sửa web; hiện chưa thiết bị nào gửi `stream_url`.
 - Firmware cổng ra: `firmware_node_b` (17/11) còn gửi theo giao thức cũ; firmware cổng vào (`firmware_node_a_in`) đã khớp lớp biên.
 - Q3, Q4, Q5, Q9, Q10 trong `00_PROJECT_STATE.md`: web đang theo đề xuất trong hợp đồng, nếu nhóm đổi thì sửa hợp đồng trước.
+
+## Web public (23/12/2026)
+
+Cùng giao diện, đặt trên Internet, bắt buộc đăng nhập, duyệt được từ xa. Cài đặt: `deploy/HUONG_DAN_WEB_PUBLIC.md`. Kiểm thử tự động: `server/tests/test_cloud_sync.py` (9 bài, chạy hai server thật nối với nhau). Kiểm tra bằng tay sau khi cài:
+
+| # | Làm | Kết quả mong đợi |
+|---|---|---|
+| P1 | Mở địa chỉ public bằng điện thoại dùng 4G, chưa đăng nhập | Chỉ thấy trang đăng nhập |
+| P2 | Cho một xe vào ở cổng | Web public hiện lượt đó kèm ảnh sau vài giây |
+| P3 | Tạo lượt không đọc được biển, bấm "Cho qua" trên web public | Cả hai web hiện "Cho qua bởi ... (từ xa)" |
+| P4 | Rút dây Internet của Pi, chờ 1 phút | Web public báo "Cổng đang mất kết nối", nút duyệt khóa; web tại cổng vẫn chạy |
+| P5 | Cho 2 xe vào lúc đang mất mạng, rồi cắm lại | Web public tự có thêm 2 lượt đó |
+| P6 | Xóa một lượt ở web tại cổng | Web public mất lượt đó |

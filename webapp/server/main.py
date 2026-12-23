@@ -16,8 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import config, db, gates, logic, media, security
-from .edge import install as install_edge
+from . import cloud, config, db, gates, logic, media, security, sync_out
 from .hub import hub
 from .logic import ApiError, alert_out, device_out, event_out, norm, session_out
 
@@ -39,6 +38,9 @@ def seed_first_run():
     if db.one("SELECT 1 FROM users LIMIT 1"):
         return
     now = db.iso(db.now_utc())
+    if config.cloud():      # web public: thiết bị do Pi đẩy lên, chỉ cần tạo tài khoản quản trị đầu tiên
+        seed_admin()
+        return
     for did, gate, ip, rssi in (("cam-a", "IN", "192.168.4.11", -58), ("cam-b", "OUT", "192.168.4.12", -66)):
         with db.conn:
             db.conn.execute("INSERT INTO devices(device_id,gate,ip,rssi,state,online,last_seen,boot_at,stream_url) VALUES (?,?,?,?,?,?,?,?,NULL)",
@@ -48,9 +50,13 @@ def seed_first_run():
         add_user("truc1", "Nhân viên trực 1", "staff", "truc1234", must_change=False)
         seed_demo()
     else:
-        pw = secrets.token_urlsafe(9)
-        add_user("admin", "Quản trị", "admin", pw)
-        print("=" * 60 + f"\nLẦN CHẠY ĐẦU. Tài khoản quản trị: admin / {pw}\nMật khẩu này chỉ hiện một lần; đăng nhập sẽ bị buộc đổi.\n" + "=" * 60)
+        seed_admin()
+
+
+def seed_admin():
+    pw = secrets.token_urlsafe(9)
+    add_user("admin", "Quản trị", "admin", pw)
+    print("=" * 60 + f"\nLẦN CHẠY ĐẦU. Tài khoản quản trị: admin / {pw}\nMật khẩu này chỉ hiện một lần; đăng nhập sẽ bị buộc đổi.\n" + "=" * 60, flush=True)
 
 
 def seed_demo():
@@ -95,12 +101,21 @@ async def dev_heartbeat_loop():
 
 @asynccontextmanager
 async def lifespan(app):
+    if config.cloud():
+        cloud.check_config()      # thiếu mã đồng bộ thì không chạy
     config.data_dir().mkdir(parents=True, exist_ok=True)
     db.init(config.data_dir() / "gatevision.db")
     media.write_idle()
     hub.blocked = False
     hub.start()
     seed_first_run()
+    if config.cloud():            # Pi quyết định mọi thứ; ở đây không hết hạn lượt giữ, không điều khiển chắn
+        cloud.start()
+        yield
+        await cloud.stop()
+        await hub.stop()
+        return
+    sync_out.prepare()            # ghi nhận mọi thay đổi để đẩy lên web public (kể cả khi chưa bật)
     if config.dev():  # chế độ thử không có ESP32 thật: mỗi lần khởi động coi camera giả lập là đang hoạt động
         with db.conn:
             db.conn.execute("UPDATE devices SET online=1, state='IDLE', last_seen=?", (db.iso(db.now_utc()),))
@@ -112,7 +127,9 @@ async def lifespan(app):
     tasks = [asyncio.create_task(expiry_loop())]
     if config.dev():
         tasks.append(asyncio.create_task(dev_heartbeat_loop()))
+    sync_out.start()              # không đặt GV_CLOUD_URL thì không làm gì
     yield
+    await sync_out.stop()
     for t in tasks:
         t.cancel()
     await gates.stop()
@@ -120,7 +137,11 @@ async def lifespan(app):
 
 
 app = FastAPI(title="GATE VISION", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-install_edge(app)        # lop bien tren Pi 4: endpoint /esp32/*, AI, thanh chan (xem server/edge/README_EDGE.md)
+if config.cloud():
+    cloud.install(app)       # web public: endpoint /sync/* cho Pi; không nạp thư viện AI
+else:
+    from .edge import install as install_edge
+    install_edge(app)        # lop bien tren Pi 4: endpoint /esp32/*, AI, thanh chan (xem server/edge/README_EDGE.md)
 
 
 # ---------- lỗi theo hợp đồng ----------
@@ -150,6 +171,10 @@ async def _headers(request: Request, call_next):
     resp.headers.setdefault("Referrer-Policy", "same-origin")
     if request.url.path.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"
+    if config.cloud():
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("X-Robots-Tag", "noindex, nofollow")     # không cho công cụ tìm kiếm lưu lại
+        resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return resp
 
 
@@ -260,7 +285,7 @@ async def login(body: LoginIn, request: Request, response: Response):
         db.conn.execute("DELETE FROM auth_sessions WHERE expires_at<=?", (db.iso(db.now_utc()),))
         db.conn.execute("INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES (?,?,?)",
                         (security.token_hash(token), u["id"], db.iso(db.now_utc() + timedelta(seconds=config.SESSION_TTL_S))))
-    response.set_cookie(config.COOKIE_NAME, token, max_age=config.SESSION_TTL_S, httponly=True, samesite="lax", path="/")
+    response.set_cookie(config.COOKIE_NAME, token, max_age=config.SESSION_TTL_S, httponly=True, samesite="lax", secure=config.cookie_secure(), path="/")
     return user_out(u)
 
 
@@ -370,7 +395,14 @@ async def list_alerts(status: str = "", limit: int = 200, _=Depends(user_ok)):
 
 @api.get("/devices")
 async def list_devices(_=Depends(user_ok)):
-    return {"items": [device_out(r) for r in db.all_("SELECT * FROM devices ORDER BY CASE gate WHEN 'IN' THEN 0 ELSE 1 END, device_id")], "next_cursor": None}
+    out = cloud.device_view if config.cloud() else device_out
+    return {"items": [out(r) for r in db.all_("SELECT * FROM devices ORDER BY CASE gate WHEN 'IN' THEN 0 ELSE 1 END, device_id")], "next_cursor": None}
+
+
+@api.get("/link")
+async def link_status(_=Depends(user_ok)):
+    """Liên kết giữa server tại cổng và web public (nhìn từ phía đang gọi)."""
+    return cloud.link_out() if config.cloud() else sync_out.link_out()
 
 
 @api.get("/stats")
@@ -390,23 +422,27 @@ async def stats(_=Depends(user_ok)):
 async def gate_override(gate: str, body: OverrideIn, u=Depends(user_ok)):
     if gate not in ("IN", "OUT"):
         raise ApiError(404, "NOT_FOUND", "Không có cổng này.")
+    if config.cloud():
+        return await cloud.forward_override(gate, body.model_dump(), u)
     return {"event": logic.override(gate, body.event_id, body.action, body.manual_plate, body.session_id, u)}
 
 
 @api.post("/gate/{gate}/manual-open")
 async def gate_manual_open(gate: str, body: ManualOpenIn, u=Depends(user_ok)):
+    cloud.gate_only("Mở chắn bằng tay chỉ làm được trên web tại cổng, vì phải nhìn thấy xe.")
     ev = logic.manual_open(gate, body.reason, body.plate, body.session_id, body.track_vehicle, u)
     return {"event": ev, "gate": gates.snapshot(gate)}
 
 
 @api.post("/events/delete")
 async def delete_events(body: DeleteEventsIn, _=Depends(user_ok)):
+    cloud.gate_only("Xóa lịch sử chỉ làm được trên web tại cổng. Xóa ở đó thì web này tự xóa theo.")
     return logic.delete_events(body.event_ids, body.from_, body.to, body.all, body.dry_run)
 
 
 @api.get("/gates")
 async def list_gates(_=Depends(user_ok)):
-    return {"items": gates.all_()}
+    return {"items": cloud.gates_view() if config.cloud() else gates.all_()}
 
 
 @api.get("/events")
@@ -470,7 +506,9 @@ async def media_file(path: str, _=Depends(user_any)):
     f = (base / path).resolve()
     if base not in f.parents or not f.is_file():  # chặn ../ và file ngoài thư mục ảnh
         raise ApiError(404, "NOT_FOUND", "Không có ảnh này.")
-    return FileResponse(f, headers={"Cache-Control": "private, max-age=3600"})
+    return FileResponse(f, headers={
+        "Cache-Control": "private, max-age=3600",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox"})   # ảnh SVG không chạy được script
 
 
 # ---------- công cụ thử (chỉ khi GV_DEV=1) ----------
@@ -576,8 +614,8 @@ async def dev_sim(kind: str, _=Depends(user_ok)):
 # ---------- web tĩnh ----------
 @app.get("/js/config.js", include_in_schema=False)
 async def web_config():
-    js = ("window.GV_CONFIG = {USE_MOCK:false, DEV_TOOLS:%s, API_BASE:'/api/v1', WS_PATH:'/ws/events', HOLD_MAX_S:%d, TZ:'Asia/Ho_Chi_Minh'};"
-          % ("true" if config.dev() else "false", config.hold_max_s()))
+    js = ("window.GV_CONFIG = {USE_MOCK:false, DEV_TOOLS:%s, CLOUD:%s, API_BASE:'/api/v1', WS_PATH:'/ws/events', HOLD_MAX_S:%d, TZ:'Asia/Ho_Chi_Minh'};"
+          % ("true" if config.dev() else "false", "true" if config.cloud() else "false", config.hold_max_s()))
     return Response(js, media_type="application/javascript", headers={"Cache-Control": "no-store"})
 
 

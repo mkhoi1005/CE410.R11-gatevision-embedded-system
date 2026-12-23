@@ -93,7 +93,7 @@
 
   <div class="main">
     <header class="top">
-      <div class="ttl"><p class="kicker"><span class="kno" x-text="'Ca trực'"></span><span x-text="today()"></span></p><h1 x-text="titles[route]"></h1></div>
+      <div class="ttl"><p class="kicker"><span class="kno" x-text="cloud ? 'Xem từ xa' : 'Ca trực'"></span><span x-text="today()"></span></p><h1 x-text="titles[route]"></h1></div>
       <div class="topacts">
         <button class="btn ghost sm" type="button" @click="toggleSound()" :aria-pressed="sound">
           <svg class="ic sm"><use :href="sound ? '#i-sound' : '#i-mute'"/></svg> <span x-text="sound ? 'Âm báo: bật' : 'Âm báo: tắt'"></span></button>
@@ -104,6 +104,10 @@
 
     <div class="banner" role="alert" x-show="wsState === 'down'"><svg class="ic"><use href="#i-offline"/></svg>
       Mất kết nối với máy chủ. Nút “Cho qua” và “Từ chối” tạm khóa cho đến khi nối lại.</div>
+    <div class="banner" role="alert" x-show="wsState === 'up' && linkDown"><svg class="ic"><use href="#i-offline"/></svg>
+      <span x-text="'Cổng đang mất kết nối với web này. ' + (link && link.last_sync ? 'Dữ liệu tới lúc ' + time(link.last_sync) + '. ' : 'Chưa nhận được dữ liệu nào. ') + 'Chỉ duyệt được tại cổng.'"></span></div>
+    <div class="banner" role="status" x-show="wsState === 'up' && cloud && link && link.online && !link.approve"><svg class="ic"><use href="#i-alert"/></svg>
+      <span>Cổng đang tắt duyệt từ xa. Trang này chỉ để xem.</span></div>
 
     <!-- ===== Giám sát: bàn xử lý + sổ trực + hai ô giám sát ===== -->
     <section x-show="route === 'dashboard'" aria-label="Giám sát cổng">
@@ -206,7 +210,7 @@
                 <span x-show="device(g.id)" x-text="device(g.id) ? 'Thiết bị: ' + stateText(device(g.id).state) + (device(g.id).online ? ' · sóng ' + device(g.id).rssi + ' dBm' : '') : ''"></span>
                 <div class="barrier-row">
                   <span class="bar" :class="barrier(g.id).c"><svg class="ic sm"><use href="#i-barrier"/></svg><span x-text="'Thanh chắn: ' + barrier(g.id).t"></span></span>
-                  <button type="button" class="btn ghost sm" :disabled="!canManual(g.id)" @click="openManual(g.id)" :title="canManual(g.id) ? '' : 'Chỉ mở tay được khi chắn đã hạ và đang kết nối trực tiếp'">Mở chắn bằng tay</button>
+                  <button type="button" class="btn ghost sm" x-show="!cloud" :disabled="!canManual(g.id)" @click="openManual(g.id)" :title="canManual(g.id) ? '' : 'Chỉ mở tay được khi chắn đã hạ và đang kết nối trực tiếp'">Mở chắn bằng tay</button>
                 </div>
               </div>
             </article>
@@ -356,6 +360,19 @@
         </article>
       </template>
       <div class="card empty" x-show="!devices.length">Chưa có thiết bị nào báo về.</div>
+      <article class="card dev" x-show="!cloud && link && link.enabled" :class="link && link.online ? 'ok' : 'off'" aria-label="Web public">
+        <div class="dev-head">
+          <h2>Web public</h2>
+          <span class="badge" :class="link && link.online ? 'ok' : 'off'" x-text="link && link.online ? 'Đang đồng bộ' : 'Chưa nối được'"></span>
+        </div>
+        <dl class="kv">
+          <dt>Địa chỉ</dt><dd class="mono" x-text="link && link.url"></dd>
+          <dt>Đồng bộ lần cuối</dt><dd x-text="time(link && link.last_sync)"></dd>
+          <dt>Đang chờ gửi</dt><dd x-text="(link ? link.pending : 0) + ' mục'"></dd>
+          <dt>Duyệt từ xa</dt><dd x-text="link && link.approve ? 'Bật' : 'Tắt'"></dd>
+          <dt x-show="link && link.error">Lỗi</dt><dd x-show="link && link.error" x-text="link && link.error"></dd>
+        </dl>
+      </article>
     </section>
 
     <!-- ===== Thống kê ===== -->

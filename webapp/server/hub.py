@@ -7,6 +7,7 @@ from . import config
 class Hub:
     def __init__(self):
         self.clients = set()
+        self.listeners = []   # hàm gọi thêm mỗi khi có thông điệp (sync_out dùng để đẩy ngay lên web public)
         self.queue = None
         self.task = None
         self.blocked = False  # chỉ dùng cho công cụ thử (ngắt kết nối giả)
@@ -24,6 +25,8 @@ class Hub:
     def emit(self, msg: dict):
         if self.queue is not None:
             self.queue.put_nowait(msg)
+        for fn in list(self.listeners):
+            fn(msg)
 
     async def _run(self):
         while True:

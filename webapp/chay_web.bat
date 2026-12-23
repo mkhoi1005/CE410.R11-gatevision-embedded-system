@@ -7,6 +7,12 @@ setlocal
 cd /d "%~dp0"
 title GATE VISION server
 
+rem Co file cloud.env thi day du lieu len web public. Xem deploy\HUONG_DAN_WEB_PUBLIC.md
+if exist cloud.env for /f "usebackq eol=# tokens=1,* delims==" %%a in ("cloud.env") do (
+  if /i "%%a"=="GV_CLOUD_URL" set "GV_CLOUD_URL=%%b"
+  if /i "%%a"=="GV_SYNC_TOKEN" set "GV_SYNC_TOKEN=%%b"
+  if /i "%%a"=="GV_CLOUD_APPROVE" set "GV_CLOUD_APPROVE=%%b"
+)
 if not defined GV_DEV set GV_DEV=1
 if not defined GV_GPIO set GV_GPIO=mock
 if not defined GV_C2_SOURCE set GV_C2_SOURCE=http
