@@ -1,0 +1,93 @@
+﻿Ma,Nhom,Ten_Test,Cong,Event_ID,Bien_Doc,Do_Tin_Cay,Quyet_Dinh,Trang_Thai,Ky_Vong,Thuc_Te,Ket_Qua,E2E_ms,Ghi_Chu
+VEH-01-IN,Xe máy VN (GreenParking),[VÀO] 0013_05647_b.jpg,IN,9,59-F1 167.11,0.99,OPEN,OK,OPEN / OK + đọc được biển + đủ ảnh,OPEN / OK,PASS,7569,"ảnh=True, crop=True"
+VEH-01-OUT,Xe máy VN (GreenParking),[RA]  0013_05647_b.jpg,OUT,10,59-F1 167.11,0.99,OPEN,OK,OPEN / OK + khớp biển VÀO + đóng phiên OUT,OPEN / OK,PASS,222,Khớp VÀO–RA hoàn chỉnh
+VEH-02-IN,Xe máy VN (GreenParking),[VÀO] 0105_01594_b.jpg,IN,11,59-F1 492.71,0.98,OPEN,OK,OPEN / OK + đọc được biển + đủ ảnh,OPEN / OK,PASS,135,"ảnh=True, crop=True"
+VEH-02-OUT,Xe máy VN (GreenParking),[RA]  0105_01594_b.jpg,OUT,12,59-F1 492.71,0.98,OPEN,OK,OPEN / OK + khớp biển VÀO + đóng phiên OUT,OPEN / OK,PASS,144,Khớp VÀO–RA hoàn chỉnh
+VEH-03-IN,Xe máy VN (GreenParking),[VÀO] 0110_00060_b.jpg,IN,13,59-P1 332.02,1.00,OPEN,OK,OPEN / OK + đọc được biển + đủ ảnh,OPEN / OK,PASS,220,"ảnh=True, crop=True"
+VEH-03-OUT,Xe máy VN (GreenParking),[RA]  0110_00060_b.jpg,OUT,14,59-P1 332.02,1.00,OPEN,OK,OPEN / OK + khớp biển VÀO + đóng phiên OUT,OPEN / OK,PASS,146,Khớp VÀO–RA hoàn chỉnh
+VEH-04-IN,Xe máy VN (GreenParking),[VÀO] 0124_00806_b.jpg,IN,15,59-E1 641.41,0.98,OPEN,OK,OPEN / OK + đọc được biển + đủ ảnh,OPEN / OK,PASS,161,"ảnh=True, crop=True"
+VEH-04-OUT,Xe máy VN (GreenParking),[RA]  0124_00806_b.jpg,OUT,16,59-E1 641.41,0.98,OPEN,OK,OPEN / OK + khớp biển VÀO + đóng phiên OUT,OPEN / OK,PASS,149,Khớp VÀO–RA hoàn chỉnh
+VEH-05-IN,Xe máy VN (GreenParking),[VÀO] 0207_00521_b.jpg,IN,17,54-T1 2473,0.99,OPEN,OK,OPEN / OK + đọc được biển + đủ ảnh,OPEN / OK,PASS,166,"ảnh=True, crop=True"
+VEH-05-OUT,Xe máy VN (GreenParking),[RA]  0207_00521_b.jpg,OUT,18,54-T1 2473,0.99,OPEN,OK,OPEN / OK + khớp biển VÀO + đóng phiên OUT,OPEN / OK,PASS,154,Khớp VÀO–RA hoàn chỉnh
+VEH-06-IN,Xe máy VN (GreenParking),[VÀO] 0218_00868_b.jpg,IN,19,59-L1 163.92,0.98,OPEN,OK,OPEN / OK + đọc được biển + đủ ảnh,OPEN / OK,PASS,148,"ảnh=True, crop=True"
+VEH-06-OUT,Xe máy VN (GreenParking),[RA]  0218_00868_b.jpg,OUT,20,59-L1 163.92,0.98,OPEN,OK,OPEN / OK + khớp biển VÀO + đóng phiên OUT,OPEN / OK,PASS,136,Khớp VÀO–RA hoàn chỉnh
+VEH-07-IN,Xe máy VN (GreenParking),[VÀO] 0233_02235_b.jpg,IN,21,63-B1 409.91,0.99,OPEN,OK,OPEN / OK + đọc được biển + đủ ảnh,OPEN / OK,PASS,137,"ảnh=True, crop=True"
+VEH-07-OUT,Xe máy VN (GreenParking),[RA]  0233_02235_b.jpg,OUT,22,63-B1 409.91,0.99,OPEN,OK,OPEN / OK + khớp biển VÀO + đóng phiên OUT,OPEN / OK,PASS,153,Khớp VÀO–RA hoàn chỉnh
+VEH-08-IN,Xe máy VN (GreenParking),[VÀO] 0453_06799_b.jpg,IN,23,54-P4 8871,0.98,OPEN,OK,OPEN / OK + đọc được biển + đủ ảnh,OPEN / OK,PASS,129,"ảnh=True, crop=True"
+VEH-08-OUT,Xe máy VN (GreenParking),[RA]  0453_06799_b.jpg,OUT,24,54-P4 8871,0.98,OPEN,OK,OPEN / OK + khớp biển VÀO + đóng phiên OUT,OPEN / OK,PASS,135,Khớp VÀO–RA hoàn chỉnh
+VEH-09-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA2_00084_checkin_2020-10-26-10-0MoJoBpGu0I.jpg,IN,25,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,182,chặn đúng ngoài phạm vi
+VEH-09-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA2_00084_checkin_2020-10-26-10-0MoJoBpGu0I.jpg,OUT,26,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,221,Chặn an toàn cả VÀO & RA
+VEH-10-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA2_9986_checkin_2020-10-31-10-466RGaQRMDJW.jpg,IN,27,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,275,chặn đúng ngoài phạm vi
+VEH-10-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA2_9986_checkin_2020-10-31-10-466RGaQRMDJW.jpg,OUT,28,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,222,Chặn an toàn cả VÀO & RA
+VEH-11-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA5_36A04104_checkin_2020-10-26-7-36IUGGGAc99_.jpg,IN,29,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,222,chặn đúng ngoài phạm vi
+VEH-11-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA5_36A04104_checkin_2020-10-26-7-36IUGGGAc99_.jpg,OUT,30,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,224,Chặn an toàn cả VÀO & RA
+VEH-12-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA5_4253_checkin_2020-10-19-10-15xqmboLUNp4.jpg,IN,31,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,223,chặn đúng ngoài phạm vi
+VEH-12-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA5_4253_checkin_2020-10-19-10-15xqmboLUNp4.jpg,OUT,32,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,222,Chặn an toàn cả VÀO & RA
+VEH-13-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA5_62043_checkin_2020-10-29-10-0GtLNmj9gOe.jpg,IN,33,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,238,chặn đúng ngoài phạm vi
+VEH-13-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA5_62043_checkin_2020-10-29-10-0GtLNmj9gOe.jpg,OUT,34,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,221,Chặn an toàn cả VÀO & RA
+VEH-14-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA5_96308_checkin_2020-10-26-7-53Il4xrDtMMx.jpg,IN,35,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,224,chặn đúng ngoài phạm vi
+VEH-14-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA5_96308_checkin_2020-10-26-7-53Il4xrDtMMx.jpg,OUT,36,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,221,Chặn an toàn cả VÀO & RA
+VEH-15-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA7_09132_checkin_2020-10-24-9-49mnhyyjGDAv.jpg,IN,37,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,224,chặn đúng ngoài phạm vi
+VEH-15-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA7_09132_checkin_2020-10-24-9-49mnhyyjGDAv.jpg,OUT,38,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,224,Chặn an toàn cả VÀO & RA
+VEH-16-IN,Xe hơi VN (ngoài phạm vi),[VÀO] AQUA7_12327_checkin_2020-10-30-8-42nGbznL7VE0.jpg,IN,39,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,226,chặn đúng ngoài phạm vi
+VEH-16-OUT,Xe hơi VN (ngoài phạm vi),[RA]  AQUA7_12327_checkin_2020-10-30-8-42nGbznL7VE0.jpg,OUT,40,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,224,Chặn an toàn cả VÀO & RA
+VEH-17-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_ando.jpg,IN,41,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,330,chặn đúng ngoài phạm vi
+VEH-17-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_ando.jpg,OUT,42,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,388,Chặn an toàn cả VÀO & RA
+VEH-18-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_anh.jpg,IN,43,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,256,chặn đúng ngoài phạm vi
+VEH-18-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_anh.jpg,OUT,44,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,225,Chặn an toàn cả VÀO & RA
+VEH-19-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_indo.jpg,IN,45,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,231,chặn đúng ngoài phạm vi
+VEH-19-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_indo.jpg,OUT,46,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,230,Chặn an toàn cả VÀO & RA
+VEH-20-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_malaysia.jpg,IN,47,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,224,chặn đúng ngoài phạm vi
+VEH-20-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_malaysia.jpg,OUT,48,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,245,Chặn an toàn cả VÀO & RA
+VEH-21-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_My.jpg,IN,49,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,270,chặn đúng ngoài phạm vi
+VEH-21-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_My.jpg,OUT,50,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,223,Chặn an toàn cả VÀO & RA
+VEH-22-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_nhat.jpg,IN,51,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,225,chặn đúng ngoài phạm vi
+VEH-22-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_nhat.jpg,OUT,52,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,224,Chặn an toàn cả VÀO & RA
+VEH-23-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_SUV.jpg,IN,53,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,223,chặn đúng ngoài phạm vi
+VEH-23-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_SUV.jpg,OUT,54,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,222,Chặn an toàn cả VÀO & RA
+VEH-24-IN,Xe nước khác (ngoài phạm vi),[VÀO] xe_trung.jpg,IN,55,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,327,chặn đúng ngoài phạm vi
+VEH-24-OUT,Xe nước khác (ngoài phạm vi),[RA]  xe_trung.jpg,OUT,56,—,,HOLD,UNREADABLE,HOLD / UNREADABLE (chắn CLOSED),HOLD / UNREADABLE,PASS,259,Chặn an toàn cả VÀO & RA
+VEH-25-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] 1.jpg,IN,57,60-B8 888.88,0.99,OPEN,OK,"Đọc '60-B8 888.88' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,220,Đọc đúng biển thật '60-B8 888.88' trong điều kiện khó
+VEH-25-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  1.jpg,OUT,58,60-B8 888.88,0.99,OPEN,OK,"Khớp '60-B8 888.88' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,137,Đọc đúng & khớp VÀO–RA
+VEH-26-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] 2.jpg,IN,59,59-D2 420.69,1.00,OPEN,OK,"Đọc '59-D2 420.69' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,137,Đọc đúng biển thật '59-D2 420.69' trong điều kiện khó
+VEH-26-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  2.jpg,OUT,60,59-D2 420.69,1.00,OPEN,OK,"Khớp '59-D2 420.69' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,158,Đọc đúng & khớp VÀO–RA
+VEH-27-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] 3.jpg,IN,61,—,,HOLD,UNREADABLE,"Đọc '18-L1 116.54' -> OPEN, hoặc giữ HOLD an toàn",HOLD / UNREADABLE,SAFE-HOLD,151,"Chặn an toàn (chờ người trực nhập '18-L1 116.54') — Chụp rất cận từ trên xuống, hơi chéo"
+VEH-27-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  3.jpg,OUT,62,—,,HOLD,UNREADABLE,"Khớp '18-L1 116.54' -> OPEN, hoặc giữ HOLD an toàn",HOLD / UNREADABLE,SAFE-HOLD,220,"Chặn an toàn (chờ người trực nhập '18-L1 116.54') — Chụp rất cận từ trên xuống, hơi chéo"
+VEH-28-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] 4.jpg,IN,63,—,,HOLD,UNREADABLE,"Đọc '29-MĐ1 000.20' -> OPEN, hoặc giữ HOLD an toàn",HOLD / UNREADABLE,SAFE-HOLD,372,Chặn an toàn (chờ người trực nhập '29-MĐ1 000.20') — Biển xe máy điện có ký tự 'Đ' (5 ký tự dòng trên)
+VEH-28-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  4.jpg,OUT,64,—,,HOLD,UNREADABLE,"Khớp '29-MĐ1 000.20' -> OPEN, hoặc giữ HOLD an toàn",HOLD / UNREADABLE,SAFE-HOLD,349,Chặn an toàn (chờ người trực nhập '29-MĐ1 000.20') — Biển xe máy điện có ký tự 'Đ' (5 ký tự dòng trên)
+VEH-29-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] Bien_5.jpg,IN,65,30-T4 1975,0.98,OPEN,OK,"Đọc '30-T4 1975' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,281,Đọc đúng biển thật '30-T4 1975' trong điều kiện khó
+VEH-29-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  Bien_5.jpg,OUT,66,30-T4 1975,0.98,OPEN,OK,"Khớp '30-T4 1975' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,258,Đọc đúng & khớp VÀO–RA
+VEH-30-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] Bien_6.jpg,IN,67,51-T3 2000,0.99,OPEN,OK,"Đọc '51-T3 2000' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,236,Đọc đúng biển thật '51-T3 2000' trong điều kiện khó
+VEH-30-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  Bien_6.jpg,OUT,68,51-T3 2000,0.99,OPEN,OK,"Khớp '51-T3 2000' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,258,Đọc đúng & khớp VÀO–RA
+VEH-31-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] bien_choi.jpg,IN,69,59-T1 555.55,0.99,OPEN,OK,"Đọc '59-T1 555.55' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,238,Đọc đúng biển thật '59-T1 555.55' trong điều kiện khó
+VEH-31-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  bien_choi.jpg,OUT,70,59-T1 555.55,0.99,OPEN,OK,"Khớp '59-T1 555.55' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,220,Đọc đúng & khớp VÀO–RA
+VEH-32-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] Bien_choi_2.jpg,IN,71,59-V1 793.79,0.97,OPEN,OK,"Đọc '59-V1 793.79' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,233,Đọc đúng biển thật '59-V1 793.79' trong điều kiện khó
+VEH-32-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  Bien_choi_2.jpg,OUT,72,59-V1 793.79,0.97,OPEN,OK,"Khớp '59-V1 793.79' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,259,Đọc đúng & khớp VÀO–RA
+VEH-33-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] Bien_moi_1.jpg,IN,73,86-AA 081.99,0.98,OPEN,OK,"Đọc '86-AA 081.99' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,235,Đọc đúng biển thật '86-AA 081.99' trong điều kiện khó
+VEH-33-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  Bien_moi_1.jpg,OUT,74,86-AA 081.99,0.98,OPEN,OK,"Khớp '86-AA 081.99' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,242,Đọc đúng & khớp VÀO–RA
+VEH-34-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] Bien_sang.jpg,IN,75,—,,HOLD,UNREADABLE,"Đọc '29-T8 2843' -> OPEN, hoặc giữ HOLD an toàn",HOLD / UNREADABLE,SAFE-HOLD,266,"Chặn an toàn (chờ người trực nhập '29-T8 2843') — Biển rời cận, nền xanh, sáng đều"
+VEH-34-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  Bien_sang.jpg,OUT,76,—,,HOLD,UNREADABLE,"Khớp '29-T8 2843' -> OPEN, hoặc giữ HOLD an toàn",HOLD / UNREADABLE,SAFE-HOLD,242,"Chặn an toàn (chờ người trực nhập '29-T8 2843') — Biển rời cận, nền xanh, sáng đều"
+VEH-35-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] Bien_sang_2.jpg,IN,77,29-C1 999.99,0.99,OPEN,OK,"Đọc '29-C1 999.99' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,247,Đọc đúng biển thật '29-C1 999.99' trong điều kiện khó
+VEH-35-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  Bien_sang_2.jpg,OUT,78,29-C1 999.99,0.99,OPEN,OK,"Khớp '29-C1 999.99' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,240,Đọc đúng & khớp VÀO–RA
+VEH-36-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] Bien_sang_3.jpg,IN,79,54-L1 9999,1.00,OPEN,OK,"Đọc '54-L1 9999' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,252,Đọc đúng biển thật '54-L1 9999' trong điều kiện khó
+VEH-36-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  Bien_sang_3.jpg,OUT,80,54-L1 9999,1.00,OPEN,OK,"Khớp '54-L1 9999' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,256,Đọc đúng & khớp VÀO–RA
+VEH-37-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] goc_nghieg.jpg,IN,81,30-T4 1975,1.00,OPEN,OK,"Đọc '30-T4 1975' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,252,Đọc đúng biển thật '30-T4 1975' trong điều kiện khó
+VEH-37-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  goc_nghieg.jpg,OUT,82,30-T4 1975,1.00,OPEN,OK,"Khớp '30-T4 1975' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,241,Đọc đúng & khớp VÀO–RA
+VEH-38-IN,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[VÀO] xe_thieu_sang.jpg,IN,83,29-L1 438.83,1.00,OPEN,OK,"Đọc '29-L1 438.83' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,166,Đọc đúng biển thật '29-L1 438.83' trong điều kiện khó
+VEH-38-OUT,Xe máy VN điều kiện khác (ánh sáng/góc nghiêng),[RA]  xe_thieu_sang.jpg,OUT,84,29-L1 438.83,1.00,OPEN,OK,"Khớp '29-L1 438.83' -> OPEN, hoặc giữ HOLD an toàn",OPEN / OK,PASS,145,Đọc đúng & khớp VÀO–RA
+TC-01,Nghiệp vụ chuẩn,Vào rồi Ra khớp phiên cùng biển xe máy,OUT,10,59-F1 167.11,,,,"IN=OPEN, OUT=OPEN, phiên đóng OUT","IN=OPEN, OUT=OPEN, closed=True",PASS,284,
+TC-02,Chặn lỗi nghiệp vụ,Biển đang trong bãi lại vào cổng IN (DUPLICATE_IN),IN,12,59-F1 492.71,,,,"Lượt 2 giữ HOLD / DUPLICATE_IN, chắn CLOSED",HOLD / DUPLICATE_IN (chắn=CLOSED),PASS,280,
+TC-03,Chặn lỗi nghiệp vụ,Xe chưa vào bãi đi ra cổng OUT (MISMATCH),OUT,13,59-P1 332.02,,,,"HOLD / MISMATCH, chắn CLOSED",HOLD / MISMATCH (chắn=CLOSED),PASS,220,
+TC-04,Xử lý thủ công,Xe hơi VN (HOLD) -> nhập tay '59X1-88888' và Cho qua,IN,14,59-X1 888.88,,,,"HTTP 200, chuẩn hóa '59-X1 888.88', mở rồi hạ chắn","HTTP 200, plate=59-X1 888.88",PASS,222,
+TC-05,Xử lý thủ công,Xe nước khác (HOLD) -> Cho qua để trống biển (UNKNOWN),IN,15,UNKNOWN-15,,,,"HTTP 200, tạo phiên UNKNOWN-<id> có cờ flagged=True","HTTP 200, session=UNKNOWN-15",PASS,243,
+TC-06,Test lỗi (Negative),Nhập tay biển sai định dạng 'ABC' khi Cho qua,IN,16,,,,,"Bị từ chối HTTP 422 INVALID_PLATE, chắn vẫn CLOSED",HTTP 422 INVALID_PLATE (chắn=CLOSED),PASS,152,
+TC-07,Đa khung hình,"Gửi 3 khung [xe nước ngoài, xe máy rõ, xe máy rõ]",IN,17,59-E1 641.41,,,,Khung 2 cứu lượt -> OPEN / OK,OPEN / OK (59-E1 641.41),PASS,334,
+TC-08,Đa khung hình,Gửi 3 khung toàn ảnh xe nước khác,IN,18,,,,,HOLD / UNREADABLE (không ghép nhầm),HOLD / UNREADABLE,PASS,470,
+TC-09,Mở chắn bằng tay,Từ chối khi thiếu lý do (422) & Cho mở khi hợp lệ (không ghi xe),,,,,,,"422 rồi 200 MANUAL, inside_now giữ nguyên","bad=422, ok=200, inside=9->9",PASS,0,
+TC-10,Bảo mật & Đầu vào lỗi,"Chặn chưa đăng nhập (401), sai mã cổng (422), ảnh rỗng (422)",,,,,,,"401, 422, 422","401, 422, 422",PASS,0,
+TC-11,An toàn C2_TIMEOUT,C2 không báo -> giữ mở HELD_OPEN + cảnh báo -> C2 báo muộn -> tự hạ,,,,,,,HELD_OPEN + alert OPEN -> CLOSED + alert RESOLVED,"held=True, passed=True",PASS,0,
+TC-12,Nhóm 4 (Thiếu sáng),"xe_thieu_sang.jpg -> AI đọc đúng, hoặc HOLD rồi người trực sửa '29-L1 438.83'",IN,21,29-L1 438.83,,,,Không mở nhầm; kết quả cuối '29-L1 438.83',"AI=OPEN, biển cuối=29-L1 438.83",PASS,154,
+TC-13,Nhóm 4 (Chụp rất cận),3.jpg vào/ra HOLD -> nhập tay vào & chọn phiên đóng ra,OUT,24,18-L1 116.54,,,,"Vào mở '18-L1 116.54', ra đóng đúng phiên OUT","AI vào=HOLD, AI ra=HOLD, c1=200, c2=200, closed=True",PASS,533,
+TC-14,Nhóm 4 (Đa khung),"3 khung của 3 xe khác nhau [thiếu sáng, góc nghiêng, 2.jpg]",IN,25,,,,,"HOLD (không đồng thuận), hoặc OPEN đúng biển thật",HOLD / None,PASS,378,
+TC-15,Nhóm 4 (Đa khung),3 khung 1.jpg (1 khung agree=0.67 bị giữ -> đa khung đồng thuận cứu),IN,26,60-B8 888.88,,,,OPEN / '60-B8 888.88',OPEN / 60-B8 888.88,PASS,228,
+TC-16,Nhóm 4 (Edge-case),3 khung xe_thieu_sang.jpg (kiểm tra bỏ phiếu đa khung có lặp lỗi 29->79 không),IN,27,29-L1 438.83,,,,HOLD hoặc đúng '29-L1 438.83' (không tự mở '79-L1 438.83'),OPEN / 29-L1 438.83,PASS,239,

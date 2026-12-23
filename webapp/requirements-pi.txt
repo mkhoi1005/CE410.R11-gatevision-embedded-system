@@ -1,0 +1,4 @@
+# Toàn bộ thư viện để chạy GATE VISION (Web + Server + Lớp biên + AI) trên Raspberry Pi 4
+# Cài đặt: pip install -r requirements-pi.txt
+-r server/requirements.txt
+-r server/edge/requirements_edge.txt

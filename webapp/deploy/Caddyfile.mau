@@ -1,0 +1,8 @@
+# GATE VISION - web public (file nay do deploy/cai_dat_oracle.sh sinh ra)
+{{DOMAIN}} {
+	encode gzip
+	request_body {
+		max_size 5MB
+	}
+	reverse_proxy 127.0.0.1:{{PORT}}
+}
